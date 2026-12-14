@@ -9,6 +9,10 @@ const int RED_LAMP_PIN = 8;
 // 시작 버튼. 배선: 2번 핀 → 버튼 → GND. 저항은 따로 달지 않고 Uno 안에 있는 풀업 저항을 쓴다.
 const int START_BUTTON_PIN = 2;
 
+// 버튼이 바뀐 순간에만 알리려고 직전에 읽은 상태를 기억해 둔다.
+// 풀업 배선이라 떼고 있을 때가 HIGH이므로 HIGH에서 시작한다.
+int previousStartButtonState = HIGH;
+
 // 등 하나를 켜거나 끄고, 무엇을 했는지 PC에 알린다.
 // 세 등의 처리가 핀과 이름만 다르고 같아서 한 곳에 모았다.
 void setLamp(int lampPin, const char lampName[], bool turnOn) {
@@ -58,5 +62,15 @@ void loop() {
         } else { 
             Serial.println("UNKNOWN");
         }
+    }
+
+    int startButtonState = digitalRead(START_BUTTON_PIN);
+    if (startButtonState != previousStartButtonState) {
+        if (startButtonState == LOW) {
+            Serial.println("START PRESSED");
+        } else {
+            Serial.println("START RELEASED");
+        }
+        previousStartButtonState = startButtonState;
     }
 }
