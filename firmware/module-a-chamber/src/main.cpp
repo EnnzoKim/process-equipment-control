@@ -7,6 +7,20 @@ const int YELLOW_LAMP_PIN = 7;
 // 타워 램프 빨강 등. 배선은 초록과 같은 방식: 8번 핀 → 200Ω 저항 → LED 긴 다리, LED 짧은 다리 → GND
 const int RED_LAMP_PIN = 8;
 
+// 등 하나를 켜거나 끄고, 무엇을 했는지 PC에 알린다.
+// 세 등의 처리가 핀과 이름만 다르고 같아서 한 곳에 모았다.
+void setLamp(int lampPin, const char lampName[], bool turnOn) {
+    if (turnOn) {
+        digitalWrite(lampPin, HIGH);
+        Serial.print(lampName);
+        Serial.println(" ON");
+    } else {
+        digitalWrite(lampPin, LOW);
+        Serial.print(lampName);
+        Serial.println(" OFF");
+    }
+}
+
 void setup() { 
     pinMode(GREEN_LAMP_PIN, OUTPUT);
     pinMode(YELLOW_LAMP_PIN, OUTPUT);
@@ -20,23 +34,17 @@ void loop() {
         char command = Serial.read();
 
         if (command == 'G') { 
-            digitalWrite(GREEN_LAMP_PIN, HIGH);
-            Serial.println("GREEN ON");
+            setLamp(GREEN_LAMP_PIN, "GREEN", true);
         } else if (command == 'g') { 
-            digitalWrite(GREEN_LAMP_PIN, LOW);
-            Serial.println("GREEN OFF");
+            setLamp(GREEN_LAMP_PIN, "GREEN", false);
         } else if (command == 'Y') {
-            digitalWrite(YELLOW_LAMP_PIN, HIGH);
-            Serial.println("YELLOW ON");
+            setLamp(YELLOW_LAMP_PIN, "YELLOW", true);
         } else if (command == 'y') {
-            digitalWrite(YELLOW_LAMP_PIN, LOW);
-            Serial.println("YELLOW OFF");
+            setLamp(YELLOW_LAMP_PIN, "YELLOW", false);
         } else if (command == 'R') {
-            digitalWrite(RED_LAMP_PIN, HIGH);
-            Serial.println("RED ON");
+            setLamp(RED_LAMP_PIN, "RED", true);
         } else if (command == 'r') {
-            digitalWrite(RED_LAMP_PIN, LOW);
-            Serial.println("RED OFF");
+            setLamp(RED_LAMP_PIN, "RED", false);
         } else { 
             Serial.println("UNKNOWN");
         }
