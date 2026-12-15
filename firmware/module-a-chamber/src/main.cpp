@@ -26,6 +26,15 @@ int previousEmergencyButtonState = HIGH;
 const int RESET_BUTTON_PIN = A1;
 int previousResetButtonState = HIGH;
 
+// 알람 부저. 전기를 주기만 해서는 "틱" 소리만 나고, 빠르게 켰다 껐다를 반복해 줘야 울리는 종류다.
+// 부저는 핀 하나가 낼 수 있는 것보다 전기를 많이 써서, 핀이 직접 켜지 않고 트랜지스터(PN2222A)를 거쳐 켠다.
+// 배선: 3번 핀 → 1kΩ 저항 → 트랜지스터 가운데 다리
+//       5V → 부저 + 다리, 부저 반대쪽 다리 → 트랜지스터 오른쪽 다리, 트랜지스터 왼쪽 다리 → GND
+//       (트랜지스터는 평평한 면을 내 쪽으로 놓고 본 기준)
+const int BUZZER_PIN = 3;
+// 부저를 울릴 때 1초에 켜고 끄기를 반복하는 횟수. 이 값이 소리의 높낮이가 된다.
+const int BUZZER_FREQUENCY_HZ = 2000;
+
 // 등 하나를 켜거나 끄고, 무엇을 했는지 PC에 알린다.
 // 세 등의 처리가 핀과 이름만 다르고 같아서 한 곳에 모았다.
 void setLamp(int lampPin, const char lampName[], bool turnOn) {
@@ -61,6 +70,7 @@ void setup() {
     pinMode(GREEN_LAMP_PIN, OUTPUT);
     pinMode(YELLOW_LAMP_PIN, OUTPUT);
     pinMode(RED_LAMP_PIN, OUTPUT);
+    pinMode(BUZZER_PIN, OUTPUT);
     pinMode(START_BUTTON_PIN, INPUT_PULLUP);
     pinMode(STOP_BUTTON_PIN, INPUT_PULLUP);
     pinMode(EMERGENCY_BUTTON_PIN, INPUT_PULLUP);
@@ -85,6 +95,12 @@ void loop() {
             setLamp(RED_LAMP_PIN, "RED", true);
         } else if (command == 'r') {
             setLamp(RED_LAMP_PIN, "RED", false);
+        } else if (command == 'Z') {
+            tone(BUZZER_PIN, BUZZER_FREQUENCY_HZ);
+            Serial.println("BUZZER ON");
+        } else if (command == 'z') {
+            noTone(BUZZER_PIN);
+            Serial.println("BUZZER OFF");
         } else if (command == 'B') {
             // 풀업 배선이라 버튼을 누르면 핀이 GND에 이어져 LOW로 읽힌다.
             if (digitalRead(START_BUTTON_PIN) == LOW) {
