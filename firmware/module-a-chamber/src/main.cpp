@@ -31,7 +31,24 @@ void setLamp(int lampPin, const char lampName[], bool turnOn) {
     }
 }
 
-void setup() { 
+// 버튼 하나를 읽고, 직전과 달라졌으면 PC에 알린 뒤 새 상태를 기억한다.
+// previousState 앞의 &는 넘겨받은 변수 자체를 고쳐 쓰겠다는 표시다.
+// &가 없으면 복사본만 바뀌어서 다음 바퀴에도 직전 값이 그대로 남는다.
+void reportButtonChange(int buttonPin, const char buttonName[], int &previousState) {
+    int currentState = digitalRead(buttonPin);
+    if (currentState != previousState) {
+        Serial.print(buttonName);
+        // 풀업 배선이라 버튼을 누르면 LOW로 읽힌다.
+        if (currentState == LOW) {
+            Serial.println(" PRESSED");
+        } else {
+            Serial.println(" RELEASED");
+        }
+        previousState = currentState;
+    }
+}
+
+void setup() {
     pinMode(GREEN_LAMP_PIN, OUTPUT);
     pinMode(YELLOW_LAMP_PIN, OUTPUT);
     pinMode(RED_LAMP_PIN, OUTPUT);
@@ -69,23 +86,6 @@ void loop() {
         }
     }
 
-    int startButtonState = digitalRead(START_BUTTON_PIN);
-    if (startButtonState != previousStartButtonState) {
-        if (startButtonState == LOW) {
-            Serial.println("START PRESSED");
-        } else {
-            Serial.println("START RELEASED");
-        }
-        previousStartButtonState = startButtonState;
-    }
-
-    int stopButtonState = digitalRead(STOP_BUTTON_PIN);
-    if (stopButtonState != previousStopButtonState) {
-        if (stopButtonState == LOW) {
-            Serial.println("STOP PRESSED");
-        } else {
-            Serial.println("STOP RELEASED");
-        }
-        previousStopButtonState = stopButtonState;
-    }
+    reportButtonChange(START_BUTTON_PIN, "START", previousStartButtonState);
+    reportButtonChange(STOP_BUTTON_PIN, "STOP", previousStopButtonState);
 }
