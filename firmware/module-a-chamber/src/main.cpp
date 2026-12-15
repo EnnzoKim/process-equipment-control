@@ -13,6 +13,10 @@ const int START_BUTTON_PIN = 2;
 // 풀업 배선이라 떼고 있을 때가 HIGH이므로 HIGH에서 시작한다.
 int previousStartButtonState = HIGH;
 
+// 정지 버튼. 배선은 시작 버튼과 같은 방식: 12번 핀 → 버튼 → GND
+const int STOP_BUTTON_PIN = 12;
+int previousStopButtonState = HIGH;
+
 // 등 하나를 켜거나 끄고, 무엇을 했는지 PC에 알린다.
 // 세 등의 처리가 핀과 이름만 다르고 같아서 한 곳에 모았다.
 void setLamp(int lampPin, const char lampName[], bool turnOn) {
@@ -32,6 +36,7 @@ void setup() {
     pinMode(YELLOW_LAMP_PIN, OUTPUT);
     pinMode(RED_LAMP_PIN, OUTPUT);
     pinMode(START_BUTTON_PIN, INPUT_PULLUP);
+    pinMode(STOP_BUTTON_PIN, INPUT_PULLUP);
     Serial.begin(115200);
     Serial.println("READY");
 }
@@ -72,5 +77,15 @@ void loop() {
             Serial.println("START RELEASED");
         }
         previousStartButtonState = startButtonState;
+    }
+
+    int stopButtonState = digitalRead(STOP_BUTTON_PIN);
+    if (stopButtonState != previousStopButtonState) {
+        if (stopButtonState == LOW) {
+            Serial.println("STOP PRESSED");
+        } else {
+            Serial.println("STOP RELEASED");
+        }
+        previousStopButtonState = stopButtonState;
     }
 }
