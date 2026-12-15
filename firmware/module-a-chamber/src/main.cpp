@@ -17,6 +17,15 @@ int previousStartButtonState = HIGH;
 const int STOP_BUTTON_PIN = 12;
 int previousStopButtonState = HIGH;
 
+// 비상정지 버튼. 배선은 시작 버튼과 같은 방식: A0 핀 → 버튼 → GND
+// A0은 센서 값을 읽는 구역의 핀이지만 버튼 입력으로도 쓸 수 있다. 평범한 숫자 핀을 다 써서 여기를 쓴다.
+const int EMERGENCY_BUTTON_PIN = A0;
+int previousEmergencyButtonState = HIGH;
+
+// 초기화 버튼. 배선은 시작 버튼과 같은 방식: A1 핀 → 버튼 → GND
+const int RESET_BUTTON_PIN = A1;
+int previousResetButtonState = HIGH;
+
 // 등 하나를 켜거나 끄고, 무엇을 했는지 PC에 알린다.
 // 세 등의 처리가 핀과 이름만 다르고 같아서 한 곳에 모았다.
 void setLamp(int lampPin, const char lampName[], bool turnOn) {
@@ -54,6 +63,8 @@ void setup() {
     pinMode(RED_LAMP_PIN, OUTPUT);
     pinMode(START_BUTTON_PIN, INPUT_PULLUP);
     pinMode(STOP_BUTTON_PIN, INPUT_PULLUP);
+    pinMode(EMERGENCY_BUTTON_PIN, INPUT_PULLUP);
+    pinMode(RESET_BUTTON_PIN, INPUT_PULLUP);
     Serial.begin(115200);
     Serial.println("READY");
 }
@@ -88,4 +99,6 @@ void loop() {
 
     reportButtonChange(START_BUTTON_PIN, "START", previousStartButtonState);
     reportButtonChange(STOP_BUTTON_PIN, "STOP", previousStopButtonState);
+    reportButtonChange(EMERGENCY_BUTTON_PIN, "EMERGENCY", previousEmergencyButtonState);
+    reportButtonChange(RESET_BUTTON_PIN, "RESET", previousResetButtonState);
 }
