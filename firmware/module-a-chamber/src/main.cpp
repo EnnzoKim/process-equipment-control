@@ -70,6 +70,11 @@ void reportDoor(bool doorOpen) {
     }
 }
 
+// ── 챔버 온도 센서 ──
+// 온도에 따라 저항이 바뀌는 부품이다. 뜨거우면 저항이 작아지고 차가우면 커진다.
+// 배선: 5V → 온도 센서 → A4 → 10kΩ 저항 → GND (뜨거울수록 읽은 값이 커진다)
+const int TEMPERATURE_SENSOR_PIN = A4;
+
 // 손잡이를 읽어 설정 온도로 돌려준다.
 int readSetpointCelsius() {
     int rawValue = analogRead(POTENTIOMETER_PIN);
@@ -153,6 +158,9 @@ void loop() {
         } else if (command == 'P') {
             Serial.print("SETPOINT ");
             Serial.println(readSetpointCelsius());
+        } else if (command == 'T') {
+            Serial.print("TEMP_RAW ");
+            Serial.println(analogRead(TEMPERATURE_SENSOR_PIN));
         } else if (command == 'D') {
             reportDoor(isDoorOpen());
         } else if (command == 'B') {
