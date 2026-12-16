@@ -46,14 +46,22 @@ const int SETPOINT_MAX_CELSIUS = 60;
 // 설정 온도가 바뀐 순간에만 알리려고 직전에 알린 값을 기억해 둔다.
 // 나올 수 없는 값(-1)에서 시작해서, 켜진 직후에 지금 설정을 한 번 알리게 한다.
 int previousSetpointCelsius = -1;
+// 읽은 값은 가만히 둬도 한두 칸씩 흔들린다. 이 폭 이상 움직여야 손잡이를 돌린 것으로 본다.
+const int POTENTIOMETER_DEADBAND = 8;
+// 흔들림을 걸러 내고 받아들인 손잡이 위치(0~1023).
+int steadyPotentiometerValue = 0;
 
 // 손잡이 위치를 읽어 설정 온도로 바꿔 돌려준다.
 // 명령으로 물을 때와 바뀌었는지 살필 때 두 곳에서 쓰여서 한 곳에 모았다.
 int readSetpointCelsius() {
     // analogRead는 핀의 전압 0V~5V를 숫자 0~1023으로 바꿔 준다.
     int rawValue = analogRead(POTENTIOMETER_PIN);
-    // 보드만 아는 숫자 0~1023을 작업자가 읽는 설정 온도로 옮긴다.
-    return map(rawValue, 0, ANALOG_READ_MAX, SETPOINT_MIN_CELSIUS, SETPOINT_MAX_CELSIUS);
+    if (abs(rawValue - steadyPotentiometerValue) >= POTENTIOMETER_DEADBAND) {
+        steadyPotentiometerValue = rawValue;
+    }
+    // 끝 값에 1씩 더해야 최고 온도도 다른 온도와 같은 폭을 차지한다.
+    // (map은 소수점을 버려서, 더하지 않으면 최고 온도는 1023 한 칸에서만 나온다)
+    return map(steadyPotentiometerValue, 0, ANALOG_READ_MAX + 1, SETPOINT_MIN_CELSIUS, SETPOINT_MAX_CELSIUS + 1);
 }
 
 // 등 하나를 켜거나 끄고, 무엇을 했는지 PC에 알린다.
@@ -96,6 +104,8 @@ void setup() {
     pinMode(STOP_BUTTON_PIN, INPUT_PULLUP);
     pinMode(EMERGENCY_BUTTON_PIN, INPUT_PULLUP);
     pinMode(RESET_BUTTON_PIN, INPUT_PULLUP);
+    // 켜진 순간의 손잡이 위치에서 시작한다.
+    steadyPotentiometerValue = analogRead(POTENTIOMETER_PIN);
     Serial.begin(115200);
     Serial.println("READY");
 }
