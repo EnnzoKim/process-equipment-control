@@ -43,6 +43,18 @@ const int ANALOG_READ_MAX = 1023;
 // 손잡이를 끝에서 끝까지 돌렸을 때의 설정 온도 범위(섭씨).
 const int SETPOINT_MIN_CELSIUS = 20;
 const int SETPOINT_MAX_CELSIUS = 60;
+// 설정 온도가 바뀐 순간에만 알리려고 직전에 알린 값을 기억해 둔다.
+// 나올 수 없는 값(-1)에서 시작해서, 켜진 직후에 지금 설정을 한 번 알리게 한다.
+int previousSetpointCelsius = -1;
+
+// 손잡이 위치를 읽어 설정 온도로 바꿔 돌려준다.
+// 명령으로 물을 때와 바뀌었는지 살필 때 두 곳에서 쓰여서 한 곳에 모았다.
+int readSetpointCelsius() {
+    // analogRead는 핀의 전압 0V~5V를 숫자 0~1023으로 바꿔 준다.
+    int rawValue = analogRead(POTENTIOMETER_PIN);
+    // 보드만 아는 숫자 0~1023을 작업자가 읽는 설정 온도로 옮긴다.
+    return map(rawValue, 0, ANALOG_READ_MAX, SETPOINT_MIN_CELSIUS, SETPOINT_MAX_CELSIUS);
+}
 
 // 등 하나를 켜거나 끄고, 무엇을 했는지 PC에 알린다.
 // 세 등의 처리가 핀과 이름만 다르고 같아서 한 곳에 모았다.
@@ -111,12 +123,8 @@ void loop() {
             noTone(BUZZER_PIN);
             Serial.println("BUZZER OFF");
         } else if (command == 'P') {
-            // analogRead는 핀의 전압 0V~5V를 숫자 0~1023으로 바꿔 준다.
-            int rawValue = analogRead(POTENTIOMETER_PIN);
-            // 보드만 아는 숫자 0~1023을 작업자가 읽는 설정 온도로 옮긴다.
-            int setpointCelsius = map(rawValue, 0, ANALOG_READ_MAX, SETPOINT_MIN_CELSIUS, SETPOINT_MAX_CELSIUS);
             Serial.print("SETPOINT ");
-            Serial.println(setpointCelsius);
+            Serial.println(readSetpointCelsius());
         } else if (command == 'B') {
             // 풀업 배선이라 버튼을 누르면 핀이 GND에 이어져 LOW로 읽힌다.
             if (digitalRead(START_BUTTON_PIN) == LOW) {
@@ -133,4 +141,11 @@ void loop() {
     reportButtonChange(STOP_BUTTON_PIN, "STOP", previousStopButtonState);
     reportButtonChange(EMERGENCY_BUTTON_PIN, "EMERGENCY", previousEmergencyButtonState);
     reportButtonChange(RESET_BUTTON_PIN, "RESET", previousResetButtonState);
+
+    int currentSetpointCelsius = readSetpointCelsius();
+    if (currentSetpointCelsius != previousSetpointCelsius) {
+        Serial.print("SETPOINT ");
+        Serial.println(currentSetpointCelsius);
+        previousSetpointCelsius = currentSetpointCelsius;
+    }
 }
