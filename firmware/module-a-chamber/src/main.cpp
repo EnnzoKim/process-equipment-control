@@ -35,6 +35,10 @@ const int BUZZER_PIN = 3;
 // 부저를 울릴 때 1초에 켜고 끄기를 반복하는 횟수. 이 값이 소리의 높낮이가 된다.
 const int BUZZER_FREQUENCY_HZ = 2000;
 
+// 가변저항(손으로 돌리는 손잡이). 켜짐/꺼짐이 아니라 0V와 5V 사이의 전압을 내므로 A로 시작하는 핀으로 읽는다.
+// 배선: 가변저항 바깥 다리 하나 → 5V, 반대쪽 바깥 다리 → GND, 가운데 다리 → A2 핀
+const int POTENTIOMETER_PIN = A2;
+
 // 등 하나를 켜거나 끄고, 무엇을 했는지 PC에 알린다.
 // 세 등의 처리가 핀과 이름만 다르고 같아서 한 곳에 모았다.
 void setLamp(int lampPin, const char lampName[], bool turnOn) {
@@ -101,6 +105,10 @@ void loop() {
         } else if (command == 'z') {
             noTone(BUZZER_PIN);
             Serial.println("BUZZER OFF");
+        } else if (command == 'P') {
+            // analogRead는 핀의 전압 0V~5V를 숫자 0~1023으로 바꿔 준다.
+            Serial.print("POT ");
+            Serial.println(analogRead(POTENTIOMETER_PIN));
         } else if (command == 'B') {
             // 풀업 배선이라 버튼을 누르면 핀이 GND에 이어져 LOW로 읽힌다.
             if (digitalRead(START_BUTTON_PIN) == LOW) {
