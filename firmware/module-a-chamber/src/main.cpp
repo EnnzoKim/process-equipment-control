@@ -74,6 +74,24 @@ void reportDoor(bool doorOpen) {
 // 온도에 따라 저항이 바뀌는 부품이다. 뜨거우면 저항이 작아지고 차가우면 커진다.
 // 배선: 5V → 온도 센서 → A4 → 10kΩ 저항 → GND (뜨거울수록 읽은 값이 커진다)
 const int TEMPERATURE_SENSOR_PIN = A4;
+// 온도 센서와 한 줄로 이은 저항의 값.
+const float TEMPERATURE_DIVIDER_OHM = 10000.0;
+// 센서 제조사가 정한 값 두 개. 센서 종류가 바뀌면 이 둘을 바꿔야 온도가 맞는다.
+// 25도일 때의 저항과, 온도에 따라 저항이 얼마나 빨리 변하는지를 나타내는 수(B 값)다.
+const float SENSOR_OHM_AT_25_CELSIUS = 10000.0;
+const float SENSOR_B_VALUE = 3950.0;
+// 센서 공식은 절대온도(켈빈)로 계산한다. 섭씨에 이 값을 더하면 켈빈이 된다.
+const float KELVIN_OFFSET = 273.15;
+
+// 온도 센서를 읽어 섭씨 온도로 돌려준다.
+float readTemperatureCelsius() {
+    float rawValue = analogRead(TEMPERATURE_SENSOR_PIN);
+    // 1) 읽은 값 → 센서의 저항. 5V를 센서와 10kΩ이 나눠 쓰는 비율을 거꾸로 푼 것이다.
+    float sensorOhm = TEMPERATURE_DIVIDER_OHM * (ANALOG_READ_MAX / rawValue - 1.0);
+    // 2) 센서의 저항 → 온도. 제조사가 주는 공식이다.
+    float kelvin = 1.0 / (1.0 / (25.0 + KELVIN_OFFSET) + log(sensorOhm / SENSOR_OHM_AT_25_CELSIUS) / SENSOR_B_VALUE);
+    return kelvin - KELVIN_OFFSET;
+}
 
 // 손잡이를 읽어 설정 온도로 돌려준다.
 int readSetpointCelsius() {
@@ -159,8 +177,9 @@ void loop() {
             Serial.print("SETPOINT ");
             Serial.println(readSetpointCelsius());
         } else if (command == 'T') {
-            Serial.print("TEMP_RAW ");
-            Serial.println(analogRead(TEMPERATURE_SENSOR_PIN));
+            Serial.print("TEMP ");
+            // 뒤의 1은 소수점 아래 한 자리까지만 보내라는 뜻이다.
+            Serial.println(readTemperatureCelsius(), 1);
         } else if (command == 'D') {
             reportDoor(isDoorOpen());
         } else if (command == 'B') {
