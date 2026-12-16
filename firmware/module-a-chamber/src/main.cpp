@@ -46,6 +46,11 @@ int steadyPotentiometerValue = 0;
 // 직전에 알린 설정 온도. 나올 수 없는 값에서 시작해, 켜진 직후 한 번 알리게 한다.
 int previousSetpointCelsius = -1;
 
+// ── 문 센서(빛 센서) ──
+// 빛 센서는 밝으면 저항이 작아지고 어두우면 커진다. 문을 닫으면 어두워지는 것으로 문 상태를 안다.
+// 배선: 5V → 빛 센서 → A3 → 10kΩ 저항 → GND (밝을수록 A3의 전압이 높아진다)
+const int DOOR_SENSOR_PIN = A3;
+
 // 손잡이를 읽어 설정 온도로 돌려준다.
 int readSetpointCelsius() {
     int rawValue = analogRead(POTENTIOMETER_PIN);
@@ -126,6 +131,9 @@ void loop() {
         } else if (command == 'P') {
             Serial.print("SETPOINT ");
             Serial.println(readSetpointCelsius());
+        } else if (command == 'D') {
+            Serial.print("LIGHT ");
+            Serial.println(analogRead(DOOR_SENSOR_PIN));
         } else if (command == 'B') {
             if (digitalRead(START_BUTTON_PIN) == LOW) {
                 Serial.println("START PRESSED");
