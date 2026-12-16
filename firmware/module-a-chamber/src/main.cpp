@@ -78,7 +78,7 @@ const int TEMPERATURE_SENSOR_PIN = A4;
 const float TEMPERATURE_DIVIDER_OHM = 10000.0;
 // 센서 제조사가 정한 값 두 개. 센서 종류가 바뀌면 이 둘을 바꿔야 온도가 맞는다.
 // 25도일 때의 저항과, 온도에 따라 저항이 얼마나 빨리 변하는지를 나타내는 수(B 값)다.
-const float SENSOR_OHM_AT_25_CELSIUS = 10000.0;
+const float SENSOR_OHM_AT_25_CELSIUS = 100000.0;
 const float SENSOR_B_VALUE = 3950.0;
 // 센서 공식은 절대온도(켈빈)로 계산한다. 섭씨에 이 값을 더하면 켈빈이 된다.
 const float KELVIN_OFFSET = 273.15;
