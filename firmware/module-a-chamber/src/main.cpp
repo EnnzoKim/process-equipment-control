@@ -93,6 +93,19 @@ float readTemperatureCelsius() {
     return kelvin - KELVIN_OFFSET;
 }
 
+// 온도는 계속 조금씩 변해서, 바뀔 때마다가 아니라 정해진 간격으로 보낸다.
+// 간격의 단위는 밀리초(1000분의 1초)다.
+const unsigned long TEMPERATURE_REPORT_INTERVAL_MS = 1000;
+// 마지막으로 온도를 보낸 시각(켜진 뒤 지난 밀리초).
+unsigned long lastTemperatureReportMs = 0;
+
+// 지금 온도를 PC에 알린다.
+void reportTemperature() {
+    Serial.print("TEMP ");
+    // 뒤의 1은 소수점 아래 한 자리까지만 보내라는 뜻이다.
+    Serial.println(readTemperatureCelsius(), 1);
+}
+
 // 손잡이를 읽어 설정 온도로 돌려준다.
 int readSetpointCelsius() {
     int rawValue = analogRead(POTENTIOMETER_PIN);
@@ -177,9 +190,7 @@ void loop() {
             Serial.print("SETPOINT ");
             Serial.println(readSetpointCelsius());
         } else if (command == 'T') {
-            Serial.print("TEMP ");
-            // 뒤의 1은 소수점 아래 한 자리까지만 보내라는 뜻이다.
-            Serial.println(readTemperatureCelsius(), 1);
+            reportTemperature();
         } else if (command == 'D') {
             reportDoor(isDoorOpen());
         } else if (command == 'B') {
@@ -209,5 +220,11 @@ void loop() {
         Serial.print("SETPOINT ");
         Serial.println(currentSetpointCelsius);
         previousSetpointCelsius = currentSetpointCelsius;
+    }
+
+    // millis()는 켜진 뒤 지난 시간이다. 마지막으로 보낸 뒤 간격만큼 지났으면 다시 보낸다.
+    if (millis() - lastTemperatureReportMs >= TEMPERATURE_REPORT_INTERVAL_MS) {
+        reportTemperature();
+        lastTemperatureReportMs = millis();
     }
 }
