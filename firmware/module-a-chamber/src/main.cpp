@@ -2,22 +2,8 @@
 #include "tower_lamp.h"
 #include "buttons.h"
 #include "buzzer.h"
-
-// ── 설정 온도 손잡이(가변저항) ──
-// 0V~5V 사이의 전압을 내므로 A로 시작하는 핀으로 읽는다.
-// 배선: 바깥 다리 하나 → 5V, 반대쪽 바깥 다리 → GND, 가운데 다리 → A2
-const int POTENTIOMETER_PIN = A2;
-// analogRead가 돌려주는 가장 큰 값(핀이 5V일 때).
-const int ANALOG_READ_MAX = 1023;
-// 손잡이 양 끝의 설정 온도(섭씨).
-const int SETPOINT_MIN_CELSIUS = 20;
-const int SETPOINT_MAX_CELSIUS = 60;
-// 읽은 값은 가만히 둬도 한두 칸씩 흔들린다. 이 폭 이상 움직여야 손잡이를 돌린 것으로 본다.
-const int POTENTIOMETER_DEADBAND = 8;
-// 흔들림을 걸러 내고 받아들인 손잡이 위치(0~1023).
-int steadyPotentiometerValue = 0;
-// 직전에 알린 설정 온도. 나올 수 없는 값에서 시작해, 켜진 직후 한 번 알리게 한다.
-int previousSetpointCelsius = -1;
+#include "analog_read.h"
+#include "setpoint_knob.h"
 
 // ── 문 센서(조도센서) ──
 // 조도센서는 밝으면 저항이 작아지고 어두우면 커진다. 문을 닫으면 어두워지는 것으로 문 상태를 안다.
@@ -79,23 +65,11 @@ void reportTemperature() {
     Serial.println(readTemperatureCelsius(), 1);
 }
 
-// 손잡이를 읽어 설정 온도로 돌려준다.
-int readSetpointCelsius() {
-    int rawValue = analogRead(POTENTIOMETER_PIN);
-    if (abs(rawValue - steadyPotentiometerValue) >= POTENTIOMETER_DEADBAND) {
-        steadyPotentiometerValue = rawValue;
-    }
-    // 끝 값에 1씩 더해야 최고 온도도 다른 온도와 같은 폭을 차지한다.
-    // (map은 소수점을 버려서, 더하지 않으면 최고 온도는 1023 한 칸에서만 나온다)
-    return map(steadyPotentiometerValue, 0, ANALOG_READ_MAX + 1, SETPOINT_MIN_CELSIUS, SETPOINT_MAX_CELSIUS + 1);
-}
-
 void setup() {
     setupTowerLamp();
     setupBuzzer();
     setupButtons();
-    // 켜진 순간의 손잡이 위치에서 시작한다.
-    steadyPotentiometerValue = analogRead(POTENTIOMETER_PIN);
+    setupSetpointKnob();
     Serial.begin(115200);
     Serial.println("READY");
     // 켜진 직후의 문 상태를 한 번 알리고, 그 상태에서 시작한다.
@@ -124,8 +98,7 @@ void loop() {
         } else if (command == 'z') {
             setBuzzer(false);
         } else if (command == 'P') {
-            Serial.print("SETPOINT ");
-            Serial.println(readSetpointCelsius());
+            reportSetpoint();
         } else if (command == 'T') {
             reportTemperature();
         } else if (command == 'D') {
@@ -145,12 +118,7 @@ void loop() {
         previousDoorOpen = currentDoorOpen;
     }
 
-    int currentSetpointCelsius = readSetpointCelsius();
-    if (currentSetpointCelsius != previousSetpointCelsius) {
-        Serial.print("SETPOINT ");
-        Serial.println(currentSetpointCelsius);
-        previousSetpointCelsius = currentSetpointCelsius;
-    }
+    reportSetpointChange();
 
     // millis()는 켜진 뒤 지난 시간이다. 마지막으로 보낸 뒤 간격만큼 지났으면 다시 보낸다.
     if (millis() - lastTemperatureReportMs >= TEMPERATURE_REPORT_INTERVAL_MS) {
