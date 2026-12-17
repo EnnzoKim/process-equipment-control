@@ -5,10 +5,12 @@
 #include "setpoint_knob.h"
 #include "door_sensor.h"
 #include "temperature_sensor.h"
+#include "heater.h"
 
 void setup() {
     setupTowerLamp();
     setupBuzzer();
+    setupHeater();
     setupButtons();
     setupSetpointKnob();
     Serial.begin(115200);
@@ -36,6 +38,10 @@ void loop() {
             setBuzzer(true);
         } else if (command == 'z') {
             setBuzzer(false);
+        } else if (command == 'H') {
+            setHeater(true);
+        } else if (command == 'h') {
+            setHeater(false);
         } else if (command == 'P') {
             reportSetpoint();
         } else if (command == 'T') {
