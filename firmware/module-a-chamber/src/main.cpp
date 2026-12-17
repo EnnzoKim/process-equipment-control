@@ -1,16 +1,7 @@
 #include <Arduino.h>
 #include "tower_lamp.h"
 #include "buttons.h"
-
-// ── 알람 부저 ──
-// 켜 두기만 하면 "틱" 소리만 나고, 빠르게 켰다 껐다 해야 울리는 종류다.
-// 핀이 낼 수 있는 것보다 전류를 많이 써서 트랜지스터(PN2222A)를 거쳐 켠다.
-// 배선: 3번 핀 → 1kΩ 저항 → 트랜지스터 가운데 다리
-//       5V → 부저 (+), 부저 (−) → 트랜지스터 오른쪽 다리, 왼쪽 다리 → GND
-//       (다리 위치는 트랜지스터의 평평한 면을 마주 본 기준)
-const int BUZZER_PIN = 3;
-// 1초에 켰다 껐다 하는 횟수. 소리의 높낮이가 된다.
-const int BUZZER_FREQUENCY_HZ = 2000;
+#include "buzzer.h"
 
 // ── 설정 온도 손잡이(가변저항) ──
 // 0V~5V 사이의 전압을 내므로 A로 시작하는 핀으로 읽는다.
@@ -101,7 +92,7 @@ int readSetpointCelsius() {
 
 void setup() {
     setupTowerLamp();
-    pinMode(BUZZER_PIN, OUTPUT);
+    setupBuzzer();
     setupButtons();
     // 켜진 순간의 손잡이 위치에서 시작한다.
     steadyPotentiometerValue = analogRead(POTENTIOMETER_PIN);
@@ -129,11 +120,9 @@ void loop() {
         } else if (command == 'r') {
             setLamp(RED_LAMP_PIN, "RED", false);
         } else if (command == 'Z') {
-            tone(BUZZER_PIN, BUZZER_FREQUENCY_HZ);
-            Serial.println("BUZZER ON");
+            setBuzzer(true);
         } else if (command == 'z') {
-            noTone(BUZZER_PIN);
-            Serial.println("BUZZER OFF");
+            setBuzzer(false);
         } else if (command == 'P') {
             Serial.print("SETPOINT ");
             Serial.println(readSetpointCelsius());
