@@ -6,6 +6,7 @@
 #include "door_sensor.h"
 #include "temperature_sensor.h"
 #include "heater.h"
+#include "heater_control.h"
 
 void setup() {
     setupTowerLamp();
@@ -42,6 +43,10 @@ void loop() {
             setHeater(true);
         } else if (command == 'h') {
             setHeater(false);
+        } else if (command == 'A') {
+            setHeaterControl(true);
+        } else if (command == 'a') {
+            setHeaterControl(false);
         } else if (command == 'P') {
             reportSetpoint();
         } else if (command == 'T') {
@@ -62,4 +67,6 @@ void loop() {
     reportSetpointChange();
 
     reportTemperatureIfDue();
+
+    updateHeaterControl();
 }

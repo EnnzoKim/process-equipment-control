@@ -13,3 +13,6 @@ void setupHeater();
 
 // 히터를 켜거나 끄고 PC에 알린다.
 void setHeater(bool turnOn);
+
+// 히터가 지금 켜져 있으면 true를 돌려준다.
+bool isHeaterOn();
