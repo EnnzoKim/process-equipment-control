@@ -1,19 +1,6 @@
 #include <Arduino.h>
 #include "tower_lamp.h"
-
-// ── 조작 버튼 ──
-// 배선(네 버튼 모두 같음): 핀 → 버튼 → GND. 저항은 Uno 안의 풀업 저항을 쓴다.
-// A0, A1은 센서용 핀이지만 숫자 핀이 모자라서 버튼에 쓴다.
-const int START_BUTTON_PIN = 2;
-const int STOP_BUTTON_PIN = 12;
-const int EMERGENCY_BUTTON_PIN = A0;
-const int RESET_BUTTON_PIN = A1;
-
-// 바뀐 순간에만 알리려고 직전 상태를 기억한다. 풀업이라 떼고 있을 때가 HIGH다.
-int previousStartButtonState = HIGH;
-int previousStopButtonState = HIGH;
-int previousEmergencyButtonState = HIGH;
-int previousResetButtonState = HIGH;
+#include "buttons.h"
 
 // ── 알람 부저 ──
 // 켜 두기만 하면 "틱" 소리만 나고, 빠르게 켰다 껐다 해야 울리는 종류다.
@@ -112,29 +99,10 @@ int readSetpointCelsius() {
     return map(steadyPotentiometerValue, 0, ANALOG_READ_MAX + 1, SETPOINT_MIN_CELSIUS, SETPOINT_MAX_CELSIUS + 1);
 }
 
-// 버튼을 읽고, 직전과 달라졌으면 PC에 알린다.
-// &는 넘겨받은 변수 자체를 고친다는 표시다. 없으면 복사본만 바뀌어 직전 값이 남는다.
-void reportButtonChange(int buttonPin, const char buttonName[], int &previousState) {
-    int currentState = digitalRead(buttonPin);
-    if (currentState != previousState) {
-        Serial.print(buttonName);
-        // 풀업이라 누르면 LOW다.
-        if (currentState == LOW) {
-            Serial.println(" PRESSED");
-        } else {
-            Serial.println(" RELEASED");
-        }
-        previousState = currentState;
-    }
-}
-
 void setup() {
     setupTowerLamp();
     pinMode(BUZZER_PIN, OUTPUT);
-    pinMode(START_BUTTON_PIN, INPUT_PULLUP);
-    pinMode(STOP_BUTTON_PIN, INPUT_PULLUP);
-    pinMode(EMERGENCY_BUTTON_PIN, INPUT_PULLUP);
-    pinMode(RESET_BUTTON_PIN, INPUT_PULLUP);
+    setupButtons();
     // 켜진 순간의 손잡이 위치에서 시작한다.
     steadyPotentiometerValue = analogRead(POTENTIOMETER_PIN);
     Serial.begin(115200);
@@ -174,20 +142,13 @@ void loop() {
         } else if (command == 'D') {
             reportDoor(isDoorOpen());
         } else if (command == 'B') {
-            if (digitalRead(START_BUTTON_PIN) == LOW) {
-                Serial.println("START PRESSED");
-            } else {
-                Serial.println("START RELEASED");
-            }
+            reportStartButton();
         } else { 
             Serial.println("UNKNOWN");
         }
     }
 
-    reportButtonChange(START_BUTTON_PIN, "START", previousStartButtonState);
-    reportButtonChange(STOP_BUTTON_PIN, "STOP", previousStopButtonState);
-    reportButtonChange(EMERGENCY_BUTTON_PIN, "EMERGENCY", previousEmergencyButtonState);
-    reportButtonChange(RESET_BUTTON_PIN, "RESET", previousResetButtonState);
+    reportButtonChanges();
 
     bool currentDoorOpen = isDoorOpen();
     if (currentDoorOpen != previousDoorOpen) {
