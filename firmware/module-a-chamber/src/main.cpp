@@ -1,10 +1,5 @@
 #include <Arduino.h>
-
-// ── 타워 램프 ──
-// 배선(세 등 모두 같음): 핀 → 200Ω 저항 → LED 긴 다리, LED 짧은 다리 → GND
-const int GREEN_LAMP_PIN = 4;
-const int YELLOW_LAMP_PIN = 7;
-const int RED_LAMP_PIN = 8;
+#include "tower_lamp.h"
 
 // ── 조작 버튼 ──
 // 배선(네 버튼 모두 같음): 핀 → 버튼 → GND. 저항은 Uno 안의 풀업 저항을 쓴다.
@@ -117,19 +112,6 @@ int readSetpointCelsius() {
     return map(steadyPotentiometerValue, 0, ANALOG_READ_MAX + 1, SETPOINT_MIN_CELSIUS, SETPOINT_MAX_CELSIUS + 1);
 }
 
-// 등 하나를 켜거나 끄고 PC에 알린다.
-void setLamp(int lampPin, const char lampName[], bool turnOn) {
-    if (turnOn) {
-        digitalWrite(lampPin, HIGH);
-        Serial.print(lampName);
-        Serial.println(" ON");
-    } else {
-        digitalWrite(lampPin, LOW);
-        Serial.print(lampName);
-        Serial.println(" OFF");
-    }
-}
-
 // 버튼을 읽고, 직전과 달라졌으면 PC에 알린다.
 // &는 넘겨받은 변수 자체를 고친다는 표시다. 없으면 복사본만 바뀌어 직전 값이 남는다.
 void reportButtonChange(int buttonPin, const char buttonName[], int &previousState) {
@@ -147,9 +129,7 @@ void reportButtonChange(int buttonPin, const char buttonName[], int &previousSta
 }
 
 void setup() {
-    pinMode(GREEN_LAMP_PIN, OUTPUT);
-    pinMode(YELLOW_LAMP_PIN, OUTPUT);
-    pinMode(RED_LAMP_PIN, OUTPUT);
+    setupTowerLamp();
     pinMode(BUZZER_PIN, OUTPUT);
     pinMode(START_BUTTON_PIN, INPUT_PULLUP);
     pinMode(STOP_BUTTON_PIN, INPUT_PULLUP);
