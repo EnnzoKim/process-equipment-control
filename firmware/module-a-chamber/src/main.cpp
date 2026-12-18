@@ -10,6 +10,7 @@
 #include "fan.h"
 #include "status_display.h"
 #include "pc_link.h"
+#include "link_watchdog.h"
 
 // ── PC에서 오는 명령 ──
 // 글자는 하나씩 따로 도착한다. 엔터가 올 때까지 여기에 모아 두었다가 한 줄을 명령으로 처리한다.
@@ -122,6 +123,9 @@ void handleCommand(const char command[]) {
     } else if (strcmp(command, "REPORT OFF") == 0) {
         setTemperatureReport(false);
         replyOk();
+    } else if (strcmp(command, "PING") == 0) {
+        // 시킬 일은 없고 PC가 살아 있다는 것만 알리는 명령이다. 받았다는 답만 한다.
+        replyOk();
     } else if (strcmp(command, "TEMP?") == 0) {
         replyOkDecimal(readTemperatureCelsius());
     } else if (strcmp(command, "SETPOINT?") == 0) {
@@ -198,6 +202,8 @@ void handleLine(char line[]) {
         replyError("CHECKSUM");
         return;
     }
+    // 깨지지 않은 줄이 왔으니 PC가 살아 있다.
+    noteCommandReceived();
     // 숫자가 하나도 없거나 번호 뒤에 빈칸이 없으면 약속한 모양이 아니다.
     if (position == 0 || line[position] != ' ') {
         replyError("FORMAT");
@@ -252,6 +258,7 @@ void loop() {
     reportTemperatureIfDue();
 
     updateHeaterControl();
+    updateLinkWatchdog();
 
     updateStatusDisplay();
 }
