@@ -22,6 +22,9 @@ int commandLength = 0;
 // 명령 한 줄을 처리한다.
 // 시키는 명령은 "대상 동작" 모양이고, 묻는 명령은 끝에 ?를 붙인다.
 void handleCommand(const char line[]) {
+    // 명령에 붙어 온 숫자를 담을 곳.
+    int value = 0;
+
     // strcmp는 두 글자 묶음을 비교해서, 완전히 같으면 0을 돌려준다.
     if (strcmp(line, "GREEN ON") == 0) {
         setLamp(GREEN_LAMP_PIN, "GREEN", true);
@@ -63,6 +66,10 @@ void handleCommand(const char line[]) {
         reportDoor();
     } else if (strcmp(line, "START?") == 0) {
         reportStartButton();
+    } else if (sscanf(line, "SETPOINT %d", &value) == 1) {
+        // sscanf는 줄이 이 모양과 맞는지 보고, %d 자리의 숫자를 value에 넣어 준다.
+        // 돌려주는 값은 꺼낸 숫자의 개수다. 1이면 숫자를 하나 꺼낸 것이다.
+        setSetpointCelsius(value);
     } else {
         Serial.println("UNKNOWN");
     }
