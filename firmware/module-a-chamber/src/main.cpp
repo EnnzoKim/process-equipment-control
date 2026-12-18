@@ -77,4 +77,6 @@ void loop() {
     reportTemperatureIfDue();
 
     updateHeaterControl();
+
+    updateStatusDisplay();
 }
