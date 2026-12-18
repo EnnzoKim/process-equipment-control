@@ -1,10 +1,10 @@
 #include <Arduino.h>
 #include "buttons.h"
 
-// A0, A1은 센서용 핀이지만 숫자 핀이 모자라서 버튼에 쓴다.
+// A1은 센서용 핀이지만 숫자 핀이 모자라서 버튼에 쓴다.
 const int START_BUTTON_PIN = 2;
 const int STOP_BUTTON_PIN = 12;
-const int EMERGENCY_BUTTON_PIN = A0;
+const int EMERGENCY_BUTTON_PIN = 6;
 const int RESET_BUTTON_PIN = A1;
 
 // 바뀐 순간에만 알리려고 직전 상태를 기억한다. 풀업이라 떼고 있을 때가 HIGH다.
