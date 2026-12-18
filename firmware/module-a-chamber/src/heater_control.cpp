@@ -34,6 +34,8 @@ void updateHeaterControl() {
         bool shouldHeat = readTemperatureCelsius() < readSetpointCelsius();
         // 상태가 달라질 때만 히터를 건드린다. 매번 부르면 같은 말을 1초마다 PC에 보내게 된다.
         if (shouldHeat != isHeaterOn()) {
+            // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
+            Serial.print("EVENT ");
             setHeater(shouldHeat);
         }
     }

@@ -45,8 +45,10 @@ void setSetpointCelsius(int celsius) {
         return;
     }
     setpointCelsius = celsius;
-    // 같은 값을 다시 보내도 답이 가도록, 아직 알리지 않은 것으로 돌려놓는다.
-    previousSetpointCelsius = NOT_REPORTED_YET;
+    Serial.print("SETPOINT ");
+    Serial.println(setpointCelsius);
+    // PC가 시켜서 바뀐 것은 방금 답했으니, 스스로 알리는 보고가 또 나가지 않게 한다.
+    previousSetpointCelsius = celsius;
 }
 
 void reportSetpoint() {
@@ -57,7 +59,8 @@ void reportSetpoint() {
 void reportSetpointChange() {
     int currentSetpointCelsius = readSetpointCelsius();
     if (currentSetpointCelsius != previousSetpointCelsius) {
-        Serial.print("SETPOINT ");
+        // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
+        Serial.print("EVENT SETPOINT ");
         Serial.println(currentSetpointCelsius);
         previousSetpointCelsius = currentSetpointCelsius;
     }

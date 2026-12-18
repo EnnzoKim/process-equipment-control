@@ -19,6 +19,8 @@ void sendDoorState(bool doorOpen) {
 
 void setupDoorSensor() {
     previousDoorOpen = isDoorOpen();
+    // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
+    Serial.print("EVENT ");
     sendDoorState(previousDoorOpen);
 }
 
@@ -34,6 +36,7 @@ void reportDoor() {
 void reportDoorChange() {
     bool currentDoorOpen = isDoorOpen();
     if (currentDoorOpen != previousDoorOpen) {
+        Serial.print("EVENT ");
         sendDoorState(currentDoorOpen);
         previousDoorOpen = currentDoorOpen;
     }

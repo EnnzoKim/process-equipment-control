@@ -18,6 +18,8 @@ int previousResetButtonState = HIGH;
 void reportButtonChange(int buttonPin, const char buttonName[], int &previousState) {
     int currentState = digitalRead(buttonPin);
     if (currentState != previousState) {
+        // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
+        Serial.print("EVENT ");
         Serial.print(buttonName);
         // 풀업이라 누르면 LOW다.
         if (currentState == LOW) {
