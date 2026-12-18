@@ -19,59 +19,46 @@ char commandLine[COMMAND_MAX_LENGTH + 1];
 // 지금까지 모은 글자 수.
 int commandLength = 0;
 
-// 글자 한 개짜리 명령을 처리한다. 낱말 명령으로 다 옮기기 전까지 남겨 둔다.
-void handleLetterCommand(char command) {
-    if (command == 'G') {
-        setLamp(GREEN_LAMP_PIN, "GREEN", true);
-    } else if (command == 'g') {
-        setLamp(GREEN_LAMP_PIN, "GREEN", false);
-    } else if (command == 'Y') {
-        setLamp(YELLOW_LAMP_PIN, "YELLOW", true);
-    } else if (command == 'y') {
-        setLamp(YELLOW_LAMP_PIN, "YELLOW", false);
-    } else if (command == 'R') {
-        setLamp(RED_LAMP_PIN, "RED", true);
-    } else if (command == 'r') {
-        setLamp(RED_LAMP_PIN, "RED", false);
-    } else if (command == 'Z') {
-        setBuzzer(true);
-    } else if (command == 'z') {
-        setBuzzer(false);
-    } else if (command == 'H') {
-        setHeater(true);
-    } else if (command == 'h') {
-        setHeater(false);
-    } else if (command == 'F') {
-        setFan(true);
-    } else if (command == 'f') {
-        setFan(false);
-    } else if (command == 'A') {
-        setHeaterControl(true);
-    } else if (command == 'a') {
-        setHeaterControl(false);
-    } else if (command == 'P') {
-        reportSetpoint();
-    } else if (command == 'T') {
-        reportTemperature();
-    } else if (command == 'D') {
-        reportDoor();
-    } else if (command == 'B') {
-        reportStartButton();
-    } else {
-        Serial.println("UNKNOWN");
-    }
-}
-
 // 명령 한 줄을 처리한다.
+// 시키는 명령은 "대상 동작" 모양이고, 묻는 명령은 끝에 ?를 붙인다.
 void handleCommand(const char line[]) {
     // strcmp는 두 글자 묶음을 비교해서, 완전히 같으면 0을 돌려준다.
-    if (strcmp(line, "HEATER ON") == 0) {
+    if (strcmp(line, "GREEN ON") == 0) {
+        setLamp(GREEN_LAMP_PIN, "GREEN", true);
+    } else if (strcmp(line, "GREEN OFF") == 0) {
+        setLamp(GREEN_LAMP_PIN, "GREEN", false);
+    } else if (strcmp(line, "YELLOW ON") == 0) {
+        setLamp(YELLOW_LAMP_PIN, "YELLOW", true);
+    } else if (strcmp(line, "YELLOW OFF") == 0) {
+        setLamp(YELLOW_LAMP_PIN, "YELLOW", false);
+    } else if (strcmp(line, "RED ON") == 0) {
+        setLamp(RED_LAMP_PIN, "RED", true);
+    } else if (strcmp(line, "RED OFF") == 0) {
+        setLamp(RED_LAMP_PIN, "RED", false);
+    } else if (strcmp(line, "BUZZER ON") == 0) {
+        setBuzzer(true);
+    } else if (strcmp(line, "BUZZER OFF") == 0) {
+        setBuzzer(false);
+    } else if (strcmp(line, "HEATER ON") == 0) {
         setHeater(true);
     } else if (strcmp(line, "HEATER OFF") == 0) {
         setHeater(false);
-    } else if (strlen(line) == 1) {
-        // strlen은 글자 수를 돌려준다. 한 글자면 전부터 쓰던 명령이다.
-        handleLetterCommand(line[0]);
+    } else if (strcmp(line, "FAN ON") == 0) {
+        setFan(true);
+    } else if (strcmp(line, "FAN OFF") == 0) {
+        setFan(false);
+    } else if (strcmp(line, "AUTO ON") == 0) {
+        setHeaterControl(true);
+    } else if (strcmp(line, "AUTO OFF") == 0) {
+        setHeaterControl(false);
+    } else if (strcmp(line, "TEMP?") == 0) {
+        reportTemperature();
+    } else if (strcmp(line, "SETPOINT?") == 0) {
+        reportSetpoint();
+    } else if (strcmp(line, "DOOR?") == 0) {
+        reportDoor();
+    } else if (strcmp(line, "START?") == 0) {
+        reportStartButton();
     } else {
         Serial.println("UNKNOWN");
     }
