@@ -17,6 +17,8 @@ const float KELVIN_OFFSET = 273.15;
 const unsigned long TEMPERATURE_REPORT_INTERVAL_MS = 1000;
 // 마지막으로 온도를 보낸 시각(켜진 뒤 지난 밀리초).
 unsigned long lastTemperatureReportMs = 0;
+// 정해진 간격마다 온도를 보낼지. 손으로 시험할 때 화면이 조용하도록 끌 수 있다.
+bool temperatureReportOn = true;
 
 float readTemperatureCelsius() {
     float rawValue = analogRead(TEMPERATURE_SENSOR_PIN);
@@ -33,7 +35,19 @@ void reportTemperature() {
     Serial.println(readTemperatureCelsius(), 1);
 }
 
+void setTemperatureReport(bool turnOn) {
+    temperatureReportOn = turnOn;
+    if (turnOn) {
+        Serial.println("REPORT ON");
+    } else {
+        Serial.println("REPORT OFF");
+    }
+}
+
 void reportTemperatureIfDue() {
+    if (!temperatureReportOn) {
+        return;
+    }
     // millis()는 켜진 뒤 지난 시간이다. 마지막으로 보낸 뒤 간격만큼 지났으면 다시 보낸다.
     if (millis() - lastTemperatureReportMs >= TEMPERATURE_REPORT_INTERVAL_MS) {
         reportTemperature();

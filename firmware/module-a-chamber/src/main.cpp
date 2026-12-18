@@ -51,6 +51,10 @@ void handleCommand(const char line[]) {
         setHeaterControl(true);
     } else if (strcmp(line, "AUTO OFF") == 0) {
         setHeaterControl(false);
+    } else if (strcmp(line, "REPORT ON") == 0) {
+        setTemperatureReport(true);
+    } else if (strcmp(line, "REPORT OFF") == 0) {
+        setTemperatureReport(false);
     } else if (strcmp(line, "TEMP?") == 0) {
         reportTemperature();
     } else if (strcmp(line, "SETPOINT?") == 0) {

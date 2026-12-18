@@ -12,5 +12,8 @@ float readTemperatureCelsius();
 // 지금 온도를 PC에 알린다.
 void reportTemperature();
 
+// 정해진 간격마다 온도를 보내는 것을 켜거나 끄고 PC에 알린다. 켜진 직후에는 켜져 있다.
+void setTemperatureReport(bool turnOn);
+
 // 마지막으로 보낸 뒤 정해진 간격이 지났으면 온도를 PC에 알린다. loop에서 매번 부른다.
 void reportTemperatureIfDue();
