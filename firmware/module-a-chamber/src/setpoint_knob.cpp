@@ -49,11 +49,6 @@ bool setSetpointCelsius(int celsius) {
     return true;
 }
 
-void reportSetpoint() {
-    Serial.print("SETPOINT ");
-    Serial.println(readSetpointCelsius());
-}
-
 void reportSetpointChange() {
     int currentSetpointCelsius = readSetpointCelsius();
     if (currentSetpointCelsius != previousSetpointCelsius) {

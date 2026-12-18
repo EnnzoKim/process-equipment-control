@@ -8,20 +8,19 @@ const int DOOR_OPEN_THRESHOLD = 475;
 // 직전에 알린 문 상태. 바뀐 순간에만 알리려고 기억한다.
 bool previousDoorOpen = false;
 
-// 넘겨받은 문 상태를 PC에 보낸다.
-void sendDoorState(bool doorOpen) {
+// 넘겨받은 문 상태를 PC에 알린다.
+// 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
+void sendDoorEvent(bool doorOpen) {
     if (doorOpen) {
-        Serial.println("DOOR OPEN");
+        Serial.println("EVENT DOOR OPEN");
     } else {
-        Serial.println("DOOR CLOSED");
+        Serial.println("EVENT DOOR CLOSED");
     }
 }
 
 void setupDoorSensor() {
     previousDoorOpen = isDoorOpen();
-    // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
-    Serial.print("EVENT ");
-    sendDoorState(previousDoorOpen);
+    sendDoorEvent(previousDoorOpen);
 }
 
 // 조도센서가 기준보다 밝으면 문이 열린 것이다.
@@ -29,15 +28,10 @@ bool isDoorOpen() {
     return analogRead(DOOR_SENSOR_PIN) > DOOR_OPEN_THRESHOLD;
 }
 
-void reportDoor() {
-    sendDoorState(isDoorOpen());
-}
-
 void reportDoorChange() {
     bool currentDoorOpen = isDoorOpen();
     if (currentDoorOpen != previousDoorOpen) {
-        Serial.print("EVENT ");
-        sendDoorState(currentDoorOpen);
+        sendDoorEvent(currentDoorOpen);
         previousDoorOpen = currentDoorOpen;
     }
 }

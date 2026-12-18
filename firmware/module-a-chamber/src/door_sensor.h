@@ -12,8 +12,5 @@ void setupDoorSensor();
 // 문이 열려 있으면 true를 돌려준다.
 bool isDoorOpen();
 
-// 지금 문 상태를 PC에 알린다.
-void reportDoor();
-
 // 문 상태가 직전에 알린 것과 달라졌으면 PC에 알린다. loop에서 매번 부른다.
 void reportDoorChange();

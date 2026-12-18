@@ -10,5 +10,5 @@ void setupButtons();
 // 네 버튼을 읽고, 직전과 달라진 것이 있으면 PC에 알린다. loop에서 매번 부른다.
 void reportButtonChanges();
 
-// 시작 버튼이 지금 눌려 있는지 PC에 알린다.
-void reportStartButton();
+// 시작 버튼이 지금 눌려 있으면 true를 돌려준다.
+bool isStartButtonPressed();

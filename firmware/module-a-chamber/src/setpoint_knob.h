@@ -17,8 +17,5 @@ int readSetpointCelsius();
 // 범위 안이라 바꿨으면 true, 범위를 벗어나 바꾸지 않았으면 false를 돌려준다.
 bool setSetpointCelsius(int celsius);
 
-// 지금 설정 온도를 PC에 알린다.
-void reportSetpoint();
-
 // 설정 온도가 직전에 알린 값과 달라졌으면 PC에 알린다. loop에서 매번 부른다.
 void reportSetpointChange();

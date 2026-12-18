@@ -45,10 +45,7 @@ void reportButtonChanges() {
     reportButtonChange(RESET_BUTTON_PIN, "RESET", previousResetButtonState);
 }
 
-void reportStartButton() {
-    if (digitalRead(START_BUTTON_PIN) == LOW) {
-        Serial.println("START PRESSED");
-    } else {
-        Serial.println("START RELEASED");
-    }
+bool isStartButtonPressed() {
+    // 풀업이라 누르면 LOW다.
+    return digitalRead(START_BUTTON_PIN) == LOW;
 }

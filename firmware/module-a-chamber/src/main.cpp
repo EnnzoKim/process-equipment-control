@@ -24,6 +24,23 @@ void replyOk() {
     Serial.println("OK");
 }
 
+// 물어본 것의 답을 값과 함께 보낸다. 값의 종류(글자, 정수, 소수)마다 하나씩 둔다.
+void replyOkText(const char text[]) {
+    Serial.print("OK ");
+    Serial.println(text);
+}
+
+void replyOkNumber(int number) {
+    Serial.print("OK ");
+    Serial.println(number);
+}
+
+void replyOkDecimal(float number) {
+    Serial.print("OK ");
+    // 뒤의 1은 소수점 아래 한 자리까지만 보내라는 뜻이다.
+    Serial.println(number, 1);
+}
+
 // 명령을 처리하지 못했다고, 이유와 함께 PC에 답한다.
 void replyError(const char reason[]) {
     Serial.print("ERROR ");
@@ -86,13 +103,21 @@ void handleCommand(const char line[]) {
         setTemperatureReport(false);
         replyOk();
     } else if (strcmp(line, "TEMP?") == 0) {
-        reportTemperature();
+        replyOkDecimal(readTemperatureCelsius());
     } else if (strcmp(line, "SETPOINT?") == 0) {
-        reportSetpoint();
+        replyOkNumber(readSetpointCelsius());
     } else if (strcmp(line, "DOOR?") == 0) {
-        reportDoor();
+        if (isDoorOpen()) {
+            replyOkText("OPEN");
+        } else {
+            replyOkText("CLOSED");
+        }
     } else if (strcmp(line, "START?") == 0) {
-        reportStartButton();
+        if (isStartButtonPressed()) {
+            replyOkText("PRESSED");
+        } else {
+            replyOkText("RELEASED");
+        }
     } else if (sscanf(line, "SETPOINT %d", &value) == 1) {
         // sscanf는 줄이 이 모양과 맞는지 보고, %d 자리의 숫자를 value에 넣어 준다.
         // 돌려주는 값은 꺼낸 숫자의 개수다. 1이면 숫자를 하나 꺼낸 것이다.

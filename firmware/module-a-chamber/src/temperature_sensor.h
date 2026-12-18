@@ -9,9 +9,6 @@
 // 온도 센서를 읽어 섭씨 온도로 돌려준다.
 float readTemperatureCelsius();
 
-// 지금 온도를 PC에 알린다.
-void reportTemperature();
-
 // 정해진 간격마다 온도를 보내는 것을 켜거나 끈다. 켜진 직후에는 켜져 있다.
 void setTemperatureReport(bool turnOn);
 
