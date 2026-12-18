@@ -147,8 +147,39 @@ void handleCommand(const char command[]) {
     }
 }
 
-// 받은 한 줄("17 TEMP?")에서 맨 앞의 요청 번호를 떼어 내고, 나머지를 명령으로 처리한다.
-void handleLine(const char line[]) {
+// 줄 끝의 검사 값("*4A")이 맞는지 본다. 맞으면 줄에서 검사 값을 잘라 내고 true를 돌려준다.
+// 검사 값은 * 앞의 모든 글자를 차례로 XOR 한 값을 16진수 두 글자로 적은 것이다.
+// 가는 도중에 글자가 하나라도 바뀌면 계산한 값이 달라져서 알아챌 수 있다.
+bool removeValidChecksum(char line[]) {
+    // 줄에서 *가 있는 칸을 찾는다. 없으면 -1로 남는다.
+    int starPosition = -1;
+    for (int i = 0; line[i] != '\0'; i++) {
+        if (line[i] == '*') {
+            starPosition = i;
+        }
+    }
+    if (starPosition == -1) {
+        return false;
+    }
+    // * 앞의 글자를 하나씩 섞어 검사 값을 직접 계산한다. ^= 는 XOR 해서 다시 담는다는 뜻이다.
+    byte checksum = 0;
+    for (int i = 0; i < starPosition; i++) {
+        checksum ^= line[i];
+    }
+    // 계산한 값을 "4A" 같은 두 글자로 바꿔서, 줄에 붙어 온 글자와 비교한다.
+    char expectedText[3];
+    sprintf(expectedText, "%02X", checksum);
+    if (strcmp(line + starPosition + 1, expectedText) != 0) {
+        return false;
+    }
+    // * 자리에 끝 표시를 넣어, 뒤의 검사 값을 줄에서 잘라 낸다.
+    line[starPosition] = '\0';
+    return true;
+}
+
+// 받은 한 줄("17 TEMP?*5B")에서 검사 값을 확인하고 맨 앞의 요청 번호를 떼어 낸 뒤,
+// 나머지를 명령으로 처리한다.
+void handleLine(char line[]) {
     // 줄의 몇 번째 글자를 보고 있는지.
     int position = 0;
     requestId = 0;
@@ -157,6 +188,11 @@ void handleLine(const char line[]) {
     while (line[position] >= '0' && line[position] <= '9') {
         requestId = requestId * 10 + (line[position] - '0');
         position++;
+    }
+    // 검사 값이 없거나 틀리면 깨진 줄이다. 내용을 믿을 수 없으니 처리하지 않는다.
+    if (!removeValidChecksum(line)) {
+        replyError("CHECKSUM");
+        return;
     }
     // 숫자가 하나도 없거나 번호 뒤에 빈칸이 없으면 약속한 모양이 아니다.
     if (position == 0 || line[position] != ' ') {
