@@ -8,6 +8,7 @@
 #include "heater.h"
 #include "heater_control.h"
 #include "fan.h"
+#include "status_display.h"
 
 void setup() {
     setupTowerLamp();
@@ -16,6 +17,7 @@ void setup() {
     setupFan();
     setupButtons();
     setupSetpointKnob();
+    setupStatusDisplay();
     Serial.begin(115200);
     Serial.println("READY");
     setupDoorSensor();
