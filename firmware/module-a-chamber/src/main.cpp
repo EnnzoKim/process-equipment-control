@@ -19,106 +19,122 @@ char commandLine[COMMAND_MAX_LENGTH + 1];
 // 지금까지 모은 글자 수.
 int commandLength = 0;
 
+// 지금 처리 중인 요청의 번호. PC가 명령 앞에 붙여 보낸 것을 답에 그대로 돌려준다.
+// PC는 이 번호로 어느 명령의 답인지 알아본다.
+int requestId = 0;
+
+// 답의 앞부분("OK 17" 또는 "ERROR 17")을 보낸다. 줄은 아직 끝내지 않는다.
+void beginReply(const char result[]) {
+    Serial.print(result);
+    Serial.print(" ");
+    Serial.print(requestId);
+}
+
 // 명령을 받아 처리했다고 PC에 답한다.
 void replyOk() {
-    Serial.println("OK");
+    beginReply("OK");
+    Serial.println();
 }
 
 // 물어본 것의 답을 값과 함께 보낸다. 값의 종류(글자, 정수, 소수)마다 하나씩 둔다.
 void replyOkText(const char text[]) {
-    Serial.print("OK ");
+    beginReply("OK");
+    Serial.print(" ");
     Serial.println(text);
 }
 
 void replyOkNumber(int number) {
-    Serial.print("OK ");
+    beginReply("OK");
+    Serial.print(" ");
     Serial.println(number);
 }
 
 void replyOkDecimal(float number) {
-    Serial.print("OK ");
+    beginReply("OK");
+    Serial.print(" ");
     // 뒤의 1은 소수점 아래 한 자리까지만 보내라는 뜻이다.
     Serial.println(number, 1);
 }
 
 // 명령을 처리하지 못했다고, 이유와 함께 PC에 답한다.
 void replyError(const char reason[]) {
-    Serial.print("ERROR ");
+    beginReply("ERROR");
+    Serial.print(" ");
     Serial.println(reason);
 }
 
-// 명령 한 줄을 처리한다. 명령 하나에는 반드시 답을 하나 보낸다.
+// 번호를 떼어 낸 명령을 처리한다. 명령 하나에는 반드시 답을 하나 보낸다.
 // 시키는 명령은 "대상 동작" 모양이고, 묻는 명령은 끝에 ?를 붙인다.
-void handleCommand(const char line[]) {
+void handleCommand(const char command[]) {
     // 명령에 붙어 온 숫자를 담을 곳.
     int value = 0;
 
     // strcmp는 두 글자 묶음을 비교해서, 완전히 같으면 0을 돌려준다.
-    if (strcmp(line, "GREEN ON") == 0) {
+    if (strcmp(command, "GREEN ON") == 0) {
         setLamp(GREEN_LAMP_PIN, true);
         replyOk();
-    } else if (strcmp(line, "GREEN OFF") == 0) {
+    } else if (strcmp(command, "GREEN OFF") == 0) {
         setLamp(GREEN_LAMP_PIN, false);
         replyOk();
-    } else if (strcmp(line, "YELLOW ON") == 0) {
+    } else if (strcmp(command, "YELLOW ON") == 0) {
         setLamp(YELLOW_LAMP_PIN, true);
         replyOk();
-    } else if (strcmp(line, "YELLOW OFF") == 0) {
+    } else if (strcmp(command, "YELLOW OFF") == 0) {
         setLamp(YELLOW_LAMP_PIN, false);
         replyOk();
-    } else if (strcmp(line, "RED ON") == 0) {
+    } else if (strcmp(command, "RED ON") == 0) {
         setLamp(RED_LAMP_PIN, true);
         replyOk();
-    } else if (strcmp(line, "RED OFF") == 0) {
+    } else if (strcmp(command, "RED OFF") == 0) {
         setLamp(RED_LAMP_PIN, false);
         replyOk();
-    } else if (strcmp(line, "BUZZER ON") == 0) {
+    } else if (strcmp(command, "BUZZER ON") == 0) {
         setBuzzer(true);
         replyOk();
-    } else if (strcmp(line, "BUZZER OFF") == 0) {
+    } else if (strcmp(command, "BUZZER OFF") == 0) {
         setBuzzer(false);
         replyOk();
-    } else if (strcmp(line, "HEATER ON") == 0) {
+    } else if (strcmp(command, "HEATER ON") == 0) {
         setHeater(true);
         replyOk();
-    } else if (strcmp(line, "HEATER OFF") == 0) {
+    } else if (strcmp(command, "HEATER OFF") == 0) {
         setHeater(false);
         replyOk();
-    } else if (strcmp(line, "FAN ON") == 0) {
+    } else if (strcmp(command, "FAN ON") == 0) {
         setFan(true);
         replyOk();
-    } else if (strcmp(line, "FAN OFF") == 0) {
+    } else if (strcmp(command, "FAN OFF") == 0) {
         setFan(false);
         replyOk();
-    } else if (strcmp(line, "AUTO ON") == 0) {
+    } else if (strcmp(command, "AUTO ON") == 0) {
         setHeaterControl(true);
         replyOk();
-    } else if (strcmp(line, "AUTO OFF") == 0) {
+    } else if (strcmp(command, "AUTO OFF") == 0) {
         setHeaterControl(false);
         replyOk();
-    } else if (strcmp(line, "REPORT ON") == 0) {
+    } else if (strcmp(command, "REPORT ON") == 0) {
         setTemperatureReport(true);
         replyOk();
-    } else if (strcmp(line, "REPORT OFF") == 0) {
+    } else if (strcmp(command, "REPORT OFF") == 0) {
         setTemperatureReport(false);
         replyOk();
-    } else if (strcmp(line, "TEMP?") == 0) {
+    } else if (strcmp(command, "TEMP?") == 0) {
         replyOkDecimal(readTemperatureCelsius());
-    } else if (strcmp(line, "SETPOINT?") == 0) {
+    } else if (strcmp(command, "SETPOINT?") == 0) {
         replyOkNumber(readSetpointCelsius());
-    } else if (strcmp(line, "DOOR?") == 0) {
+    } else if (strcmp(command, "DOOR?") == 0) {
         if (isDoorOpen()) {
             replyOkText("OPEN");
         } else {
             replyOkText("CLOSED");
         }
-    } else if (strcmp(line, "START?") == 0) {
+    } else if (strcmp(command, "START?") == 0) {
         if (isStartButtonPressed()) {
             replyOkText("PRESSED");
         } else {
             replyOkText("RELEASED");
         }
-    } else if (sscanf(line, "SETPOINT %d", &value) == 1) {
+    } else if (sscanf(command, "SETPOINT %d", &value) == 1) {
         // sscanf는 줄이 이 모양과 맞는지 보고, %d 자리의 숫자를 value에 넣어 준다.
         // 돌려주는 값은 꺼낸 숫자의 개수다. 1이면 숫자를 하나 꺼낸 것이다.
         if (setSetpointCelsius(value)) {
@@ -131,6 +147,26 @@ void handleCommand(const char line[]) {
     }
 }
 
+// 받은 한 줄("17 TEMP?")에서 맨 앞의 요청 번호를 떼어 내고, 나머지를 명령으로 처리한다.
+void handleLine(const char line[]) {
+    // 줄의 몇 번째 글자를 보고 있는지.
+    int position = 0;
+    requestId = 0;
+    // 맨 앞의 숫자 글자들을 하나씩 읽어 번호로 만든다. "17"이면 1, 그다음 1 x 10 + 7 = 17이 된다.
+    // 글자 '0'을 빼는 것은 글자 '7'을 숫자 7로 바꾸기 위해서다.
+    while (line[position] >= '0' && line[position] <= '9') {
+        requestId = requestId * 10 + (line[position] - '0');
+        position++;
+    }
+    // 숫자가 하나도 없거나 번호 뒤에 빈칸이 없으면 약속한 모양이 아니다.
+    if (position == 0 || line[position] != ' ') {
+        replyError("FORMAT");
+        return;
+    }
+    // line + 숫자는 "줄의 그 번째 글자부터"라는 뜻이다. 빈칸 다음 글자부터가 명령이다.
+    handleCommand(line + position + 1);
+}
+
 // PC에서 온 글자를 하나 읽어 모으고, 엔터가 오면 모은 한 줄을 명령으로 처리한다.
 void readCommand() {
     if (Serial.available() > 0) {
@@ -140,7 +176,7 @@ void readCommand() {
             if (commandLength > 0) {
                 // 글자 묶음은 끝에 '\0'이 있어야 어디까지인지 알 수 있다.
                 commandLine[commandLength] = '\0';
-                handleCommand(commandLine);
+                handleLine(commandLine);
                 commandLength = 0;
             }
         } else if (commandLength < COMMAND_MAX_LENGTH) {
