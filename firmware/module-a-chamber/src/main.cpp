@@ -7,11 +7,13 @@
 #include "temperature_sensor.h"
 #include "heater.h"
 #include "heater_control.h"
+#include "fan.h"
 
 void setup() {
     setupTowerLamp();
     setupBuzzer();
     setupHeater();
+    setupFan();
     setupButtons();
     setupSetpointKnob();
     Serial.begin(115200);
@@ -43,6 +45,10 @@ void loop() {
             setHeater(true);
         } else if (command == 'h') {
             setHeater(false);
+        } else if (command == 'F') {
+            setFan(true);
+        } else if (command == 'f') {
+            setFan(false);
         } else if (command == 'A') {
             setHeaterControl(true);
         } else if (command == 'a') {
