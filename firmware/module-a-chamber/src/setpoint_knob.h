@@ -13,8 +13,9 @@ void setupSetpointKnob();
 // 지금의 설정 온도(섭씨)를 돌려준다. 손잡이를 돌렸으면 그 값으로 바꾼 뒤 돌려준다.
 int readSetpointCelsius();
 
-// PC가 보낸 값으로 설정 온도를 바꾼다. 범위를 벗어나면 바꾸지 않고 PC에 알린다.
-void setSetpointCelsius(int celsius);
+// PC가 보낸 값으로 설정 온도를 바꾼다.
+// 범위 안이라 바꿨으면 true, 범위를 벗어나 바꾸지 않았으면 false를 돌려준다.
+bool setSetpointCelsius(int celsius);
 
 // 지금 설정 온도를 PC에 알린다.
 void reportSetpoint();

@@ -37,11 +37,6 @@ void reportTemperature() {
 
 void setTemperatureReport(bool turnOn) {
     temperatureReportOn = turnOn;
-    if (turnOn) {
-        Serial.println("REPORT ON");
-    } else {
-        Serial.println("REPORT OFF");
-    }
 }
 
 void reportTemperatureIfDue() {

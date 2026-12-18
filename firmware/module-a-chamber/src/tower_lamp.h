@@ -11,5 +11,5 @@ const int RED_LAMP_PIN = 8;
 // 세 등의 핀을 출력으로 준비한다. setup에서 한 번 부른다.
 void setupTowerLamp();
 
-// 등 하나를 켜거나 끄고 PC에 알린다.
-void setLamp(int lampPin, const char lampName[], bool turnOn);
+// 등 하나를 켜거나 끈다.
+void setLamp(int lampPin, bool turnOn);

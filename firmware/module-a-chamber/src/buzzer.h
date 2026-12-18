@@ -11,5 +11,5 @@
 // 부저 핀을 출력으로 준비한다. setup에서 한 번 부른다.
 void setupBuzzer();
 
-// 부저를 울리거나 멈추고 PC에 알린다.
+// 부저를 울리거나 멈춘다.
 void setBuzzer(bool turnOn);

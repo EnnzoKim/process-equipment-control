@@ -16,10 +16,8 @@ void setHeater(bool turnOn) {
     // 이 모듈은 S에 5V(HIGH)를 주면 릴레이가 붙는다.
     if (turnOn) {
         digitalWrite(HEATER_PIN, HIGH);
-        Serial.println("HEATER ON");
     } else {
         digitalWrite(HEATER_PIN, LOW);
-        Serial.println("HEATER OFF");
     }
 }
 

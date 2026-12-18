@@ -16,5 +16,5 @@
 // 팬 핀을 출력으로 준비하고, 멈춘 상태에서 시작한다. setup에서 한 번 부른다.
 void setupFan();
 
-// 팬을 돌리거나 멈추고 PC에 알린다.
+// 팬을 돌리거나 멈춘다.
 void setFan(bool turnOn);

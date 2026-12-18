@@ -12,9 +12,7 @@ void setupBuzzer() {
 void setBuzzer(bool turnOn) {
     if (turnOn) {
         tone(BUZZER_PIN, BUZZER_FREQUENCY_HZ);
-        Serial.println("BUZZER ON");
     } else {
         noTone(BUZZER_PIN);
-        Serial.println("BUZZER OFF");
     }
 }

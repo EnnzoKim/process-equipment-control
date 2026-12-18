@@ -39,16 +39,14 @@ int readSetpointCelsius() {
     return setpointCelsius;
 }
 
-void setSetpointCelsius(int celsius) {
+bool setSetpointCelsius(int celsius) {
     if (celsius < SETPOINT_MIN_CELSIUS || celsius > SETPOINT_MAX_CELSIUS) {
-        Serial.println("ERROR RANGE");
-        return;
+        return false;
     }
     setpointCelsius = celsius;
-    Serial.print("SETPOINT ");
-    Serial.println(setpointCelsius);
-    // PC가 시켜서 바뀐 것은 방금 답했으니, 스스로 알리는 보고가 또 나가지 않게 한다.
+    // PC가 시켜서 바뀐 것은 명령의 답으로 알리니, 스스로 알리는 보고가 또 나가지 않게 한다.
     previousSetpointCelsius = celsius;
+    return true;
 }
 
 void reportSetpoint() {

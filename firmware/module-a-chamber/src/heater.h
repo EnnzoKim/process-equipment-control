@@ -11,7 +11,7 @@
 // 히터 핀을 출력으로 준비하고, 꺼진 상태에서 시작한다. setup에서 한 번 부른다.
 void setupHeater();
 
-// 히터를 켜거나 끄고 PC에 알린다.
+// 히터를 켜거나 끈다.
 void setHeater(bool turnOn);
 
 // 히터가 지금 켜져 있으면 true를 돌려준다.

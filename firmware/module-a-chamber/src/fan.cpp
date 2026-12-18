@@ -11,9 +11,7 @@ void setupFan() {
 void setFan(bool turnOn) {
     if (turnOn) {
         digitalWrite(FAN_PIN, HIGH);
-        Serial.println("FAN ON");
     } else {
         digitalWrite(FAN_PIN, LOW);
-        Serial.println("FAN OFF");
     }
 }

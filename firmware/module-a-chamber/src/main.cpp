@@ -19,7 +19,18 @@ char commandLine[COMMAND_MAX_LENGTH + 1];
 // 지금까지 모은 글자 수.
 int commandLength = 0;
 
-// 명령 한 줄을 처리한다.
+// 명령을 받아 처리했다고 PC에 답한다.
+void replyOk() {
+    Serial.println("OK");
+}
+
+// 명령을 처리하지 못했다고, 이유와 함께 PC에 답한다.
+void replyError(const char reason[]) {
+    Serial.print("ERROR ");
+    Serial.println(reason);
+}
+
+// 명령 한 줄을 처리한다. 명령 하나에는 반드시 답을 하나 보낸다.
 // 시키는 명령은 "대상 동작" 모양이고, 묻는 명령은 끝에 ?를 붙인다.
 void handleCommand(const char line[]) {
     // 명령에 붙어 온 숫자를 담을 곳.
@@ -27,37 +38,53 @@ void handleCommand(const char line[]) {
 
     // strcmp는 두 글자 묶음을 비교해서, 완전히 같으면 0을 돌려준다.
     if (strcmp(line, "GREEN ON") == 0) {
-        setLamp(GREEN_LAMP_PIN, "GREEN", true);
+        setLamp(GREEN_LAMP_PIN, true);
+        replyOk();
     } else if (strcmp(line, "GREEN OFF") == 0) {
-        setLamp(GREEN_LAMP_PIN, "GREEN", false);
+        setLamp(GREEN_LAMP_PIN, false);
+        replyOk();
     } else if (strcmp(line, "YELLOW ON") == 0) {
-        setLamp(YELLOW_LAMP_PIN, "YELLOW", true);
+        setLamp(YELLOW_LAMP_PIN, true);
+        replyOk();
     } else if (strcmp(line, "YELLOW OFF") == 0) {
-        setLamp(YELLOW_LAMP_PIN, "YELLOW", false);
+        setLamp(YELLOW_LAMP_PIN, false);
+        replyOk();
     } else if (strcmp(line, "RED ON") == 0) {
-        setLamp(RED_LAMP_PIN, "RED", true);
+        setLamp(RED_LAMP_PIN, true);
+        replyOk();
     } else if (strcmp(line, "RED OFF") == 0) {
-        setLamp(RED_LAMP_PIN, "RED", false);
+        setLamp(RED_LAMP_PIN, false);
+        replyOk();
     } else if (strcmp(line, "BUZZER ON") == 0) {
         setBuzzer(true);
+        replyOk();
     } else if (strcmp(line, "BUZZER OFF") == 0) {
         setBuzzer(false);
+        replyOk();
     } else if (strcmp(line, "HEATER ON") == 0) {
         setHeater(true);
+        replyOk();
     } else if (strcmp(line, "HEATER OFF") == 0) {
         setHeater(false);
+        replyOk();
     } else if (strcmp(line, "FAN ON") == 0) {
         setFan(true);
+        replyOk();
     } else if (strcmp(line, "FAN OFF") == 0) {
         setFan(false);
+        replyOk();
     } else if (strcmp(line, "AUTO ON") == 0) {
         setHeaterControl(true);
+        replyOk();
     } else if (strcmp(line, "AUTO OFF") == 0) {
         setHeaterControl(false);
+        replyOk();
     } else if (strcmp(line, "REPORT ON") == 0) {
         setTemperatureReport(true);
+        replyOk();
     } else if (strcmp(line, "REPORT OFF") == 0) {
         setTemperatureReport(false);
+        replyOk();
     } else if (strcmp(line, "TEMP?") == 0) {
         reportTemperature();
     } else if (strcmp(line, "SETPOINT?") == 0) {
@@ -69,9 +96,13 @@ void handleCommand(const char line[]) {
     } else if (sscanf(line, "SETPOINT %d", &value) == 1) {
         // sscanf는 줄이 이 모양과 맞는지 보고, %d 자리의 숫자를 value에 넣어 준다.
         // 돌려주는 값은 꺼낸 숫자의 개수다. 1이면 숫자를 하나 꺼낸 것이다.
-        setSetpointCelsius(value);
+        if (setSetpointCelsius(value)) {
+            replyOk();
+        } else {
+            replyError("RANGE");
+        }
     } else {
-        Serial.println("UNKNOWN");
+        replyError("UNKNOWN");
     }
 }
 
