@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "buttons.h"
+#include "pc_link.h"
 
 // A1은 센서용 핀이지만 숫자 핀이 모자라서 버튼에 쓴다.
 const int START_BUTTON_PIN = 2;
@@ -19,14 +20,15 @@ void reportButtonChange(int buttonPin, const char buttonName[], int &previousSta
     int currentState = digitalRead(buttonPin);
     if (currentState != previousState) {
         // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
-        Serial.print("EVENT ");
-        Serial.print(buttonName);
+        sendText("EVENT ");
+        sendText(buttonName);
         // 풀업이라 누르면 LOW다.
         if (currentState == LOW) {
-            Serial.println(" PRESSED");
+            sendText(" PRESSED");
         } else {
-            Serial.println(" RELEASED");
+            sendText(" RELEASED");
         }
+        endLine();
         previousState = currentState;
     }
 }

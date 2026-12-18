@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "analog_read.h"
 #include "temperature_sensor.h"
+#include "pc_link.h"
 
 const int TEMPERATURE_SENSOR_PIN = A0;
 // 온도 센서와 한 줄로 이은 저항의 값.
@@ -40,9 +41,9 @@ void reportTemperatureIfDue() {
     // millis()는 켜진 뒤 지난 시간이다. 마지막으로 보낸 뒤 간격만큼 지났으면 다시 보낸다.
     if (millis() - lastTemperatureReportMs >= TEMPERATURE_REPORT_INTERVAL_MS) {
         // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
-        Serial.print("EVENT TEMP ");
-        // 뒤의 1은 소수점 아래 한 자리까지만 보내라는 뜻이다.
-        Serial.println(readTemperatureCelsius(), 1);
+        sendText("EVENT TEMP ");
+        sendDecimal(readTemperatureCelsius());
+        endLine();
         lastTemperatureReportMs = millis();
     }
 }

@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "analog_read.h"
 #include "setpoint_knob.h"
+#include "pc_link.h"
 
 const int POTENTIOMETER_PIN = A2;
 // 설정 온도로 받아들이는 범위(섭씨). 손잡이 양 끝이기도 하고, PC가 보낼 수 있는 한계이기도 하다.
@@ -53,8 +54,9 @@ void reportSetpointChange() {
     int currentSetpointCelsius = readSetpointCelsius();
     if (currentSetpointCelsius != previousSetpointCelsius) {
         // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
-        Serial.print("EVENT SETPOINT ");
-        Serial.println(currentSetpointCelsius);
+        sendText("EVENT SETPOINT ");
+        sendNumber(currentSetpointCelsius);
+        endLine();
         previousSetpointCelsius = currentSetpointCelsius;
     }
 }

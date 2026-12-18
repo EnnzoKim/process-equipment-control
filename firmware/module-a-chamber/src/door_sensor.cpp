@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include "door_sensor.h"
+#include "pc_link.h"
 
 const int DOOR_SENSOR_PIN = A3;
 // 읽은 값이 이보다 크면 문이 열린 것으로 본다.
@@ -12,10 +13,11 @@ bool previousDoorOpen = false;
 // 시켜서 한 답이 아니라 장비가 스스로 알리는 것이라 앞에 EVENT를 붙인다.
 void sendDoorEvent(bool doorOpen) {
     if (doorOpen) {
-        Serial.println("EVENT DOOR OPEN");
+        sendText("EVENT DOOR OPEN");
     } else {
-        Serial.println("EVENT DOOR CLOSED");
+        sendText("EVENT DOOR CLOSED");
     }
+    endLine();
 }
 
 void setupDoorSensor() {

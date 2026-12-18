@@ -1,6 +1,7 @@
 #include <Arduino.h>
 #include "heater.h"
 #include "heater_control.h"
+#include "pc_link.h"
 #include "setpoint_knob.h"
 #include "temperature_sensor.h"
 
@@ -32,10 +33,11 @@ void updateHeaterControl() {
             setHeater(shouldHeat);
             // 시켜서 한 것이 아니라 장비가 스스로 바꾼 것이라 EVENT로 알린다.
             if (shouldHeat) {
-                Serial.println("EVENT HEATER ON");
+                sendText("EVENT HEATER ON");
             } else {
-                Serial.println("EVENT HEATER OFF");
+                sendText("EVENT HEATER OFF");
             }
+            endLine();
         }
     }
 }

@@ -9,6 +9,7 @@
 #include "heater_control.h"
 #include "fan.h"
 #include "status_display.h"
+#include "pc_link.h"
 
 // ── PC에서 오는 명령 ──
 // 글자는 하나씩 따로 도착한다. 엔터가 올 때까지 여기에 모아 두었다가 한 줄을 명령으로 처리한다.
@@ -25,42 +26,45 @@ int requestId = 0;
 
 // 답의 앞부분("OK 17" 또는 "ERROR 17")을 보낸다. 줄은 아직 끝내지 않는다.
 void beginReply(const char result[]) {
-    Serial.print(result);
-    Serial.print(" ");
-    Serial.print(requestId);
+    sendText(result);
+    sendText(" ");
+    sendNumber(requestId);
 }
 
 // 명령을 받아 처리했다고 PC에 답한다.
 void replyOk() {
     beginReply("OK");
-    Serial.println();
+    endLine();
 }
 
 // 물어본 것의 답을 값과 함께 보낸다. 값의 종류(글자, 정수, 소수)마다 하나씩 둔다.
 void replyOkText(const char text[]) {
     beginReply("OK");
-    Serial.print(" ");
-    Serial.println(text);
+    sendText(" ");
+    sendText(text);
+    endLine();
 }
 
 void replyOkNumber(int number) {
     beginReply("OK");
-    Serial.print(" ");
-    Serial.println(number);
+    sendText(" ");
+    sendNumber(number);
+    endLine();
 }
 
 void replyOkDecimal(float number) {
     beginReply("OK");
-    Serial.print(" ");
-    // 뒤의 1은 소수점 아래 한 자리까지만 보내라는 뜻이다.
-    Serial.println(number, 1);
+    sendText(" ");
+    sendDecimal(number);
+    endLine();
 }
 
 // 명령을 처리하지 못했다고, 이유와 함께 PC에 답한다.
 void replyError(const char reason[]) {
     beginReply("ERROR");
-    Serial.print(" ");
-    Serial.println(reason);
+    sendText(" ");
+    sendText(reason);
+    endLine();
 }
 
 // 번호를 떼어 낸 명령을 처리한다. 명령 하나에는 반드시 답을 하나 보낸다.
@@ -231,7 +235,8 @@ void setup() {
     setupSetpointKnob();
     setupStatusDisplay();
     Serial.begin(115200);
-    Serial.println("READY");
+    sendText("READY");
+    endLine();
     setupDoorSensor();
 }
 
