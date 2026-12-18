@@ -2,7 +2,7 @@
 #include "analog_read.h"
 #include "temperature_sensor.h"
 
-const int TEMPERATURE_SENSOR_PIN = A4;
+const int TEMPERATURE_SENSOR_PIN = A0;
 // 온도 센서와 한 줄로 이은 저항의 값.
 const float TEMPERATURE_DIVIDER_OHM = 10000.0;
 // 센서 제조사가 정한 값 두 개. 센서 종류가 바뀌면 이 둘을 바꿔야 온도가 맞는다.
