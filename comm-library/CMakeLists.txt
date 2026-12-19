@@ -11,4 +11,8 @@ if(MSVC)
 endif()
 
 # 장비와 통신해 보는 콘솔 프로그램. 실행 파일 이름은 comm_console.exe가 된다.
-add_executable(comm_console src/main.cpp)
+# 새 .cpp 파일을 만들면 여기에 적어야 함께 컴파일된다.
+add_executable(comm_console
+    src/main.cpp
+    src/message.cpp
+)
