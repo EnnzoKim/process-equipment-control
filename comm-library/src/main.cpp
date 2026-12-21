@@ -1,6 +1,11 @@
 #include <iostream>
 
 #include "message.h"
+#include "serial_port.h"
+
+// 장비가 연결된 포트와 통신 속도. 속도는 펌웨어의 Serial.begin(115200)과 같아야 한다.
+const std::string PORT_NAME = "COM3";
+const int BAUD_RATE = 115200;
 
 // 장비가 보낸 줄 하나를 해석해서, 알아낸 내용을 화면에 찍는다.
 void printParsedLine(std::string line) {
@@ -14,17 +19,18 @@ void printParsedLine(std::string line) {
 // PC에서 도는 프로그램은 main 함수에서 시작해서, main이 끝나면 프로그램도 끝난다.
 // (Arduino의 setup과 loop는 없다)
 int main() {
-    // 장비가 실제로 보냈던 줄들.
-    printParsedLine("READY*4B");
-    printParsedLine("OK 2*16");
-    printParsedLine("OK 4 25.3*2A");
-    printParsedLine("ERROR 5 RANGE*32");
-    printParsedLine("EVENT DOOR OPEN*4E");
-    // 받아들이면 안 되는 줄들: 검사 값이 틀림, 검사 값이 없음, 번호 자리에 글자, 답이 아닌 줄.
-    printParsedLine("OK 2*99");
-    printParsedLine("OK 2");
-    printParsedLine("OK AB*27");
-    printParsedLine(buildCommandLine(2, "GREEN ON"));
-    // 0을 돌려주면 "문제없이 끝났다"는 뜻이다.
-    return 0;
+    if (!openSerialPort(PORT_NAME, BAUD_RATE)) {
+        std::cout << "cannot open " << PORT_NAME << std::endl;
+        // 0이 아닌 값을 돌려주면 "문제가 있어서 끝났다"는 뜻이다.
+        return 1;
+    }
+    std::cout << PORT_NAME << " opened" << std::endl;
+
+    // 장비가 보내는 줄을 계속 받아서 찍는다. 창을 닫으면 끝난다.
+    while (true) {
+        std::string line;
+        if (readSerialLine(line)) {
+            printParsedLine(line);
+        }
+    }
 }

@@ -15,4 +15,5 @@ endif()
 add_executable(comm_console
     src/main.cpp
     src/message.cpp
+    src/serial_port.cpp
 )
