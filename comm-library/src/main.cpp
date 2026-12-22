@@ -9,6 +9,9 @@ const std::string PORT_NAME = "COM3";
 const int BAUD_RATE = 115200;
 // 명령을 보낸 뒤 대답을 기다리는 최대 시간. 이 시간이 지나면 대답이 안 온 것으로 친다.
 const int REPLY_TIMEOUT_MS = 1000;
+// 대답이 없을 때 같은 명령을 보내 보는 최대 횟수(처음 보낸 것 포함).
+// Uno가 다시 시작하는 데 2~3초 걸리므로, 1초씩 기다려 그 시간을 넘길 수 있게 5로 한다.
+const int MAX_SEND_COUNT = 5;
 
 // 지금 시각을 1000분의 1초 단위 숫자로 돌려준다. Arduino의 millis()와 같은 역할이다.
 // 두 번 불러서 뺀 값이 그 사이에 흐른 시간이다.
@@ -32,18 +35,6 @@ void printOtherLine(ReceivedLine received) {
         std::cout << "  event: " << received.content << std::endl;
     } else {
         std::cout << "  ignored: kind=" << received.kind << std::endl;
-    }
-}
-
-// 장비가 READY를 보낼 때까지 기다린다.
-// 포트를 열면 Uno가 다시 시작하고, 그 전에 보낸 명령은 장비가 받지 못한다.
-void waitForReady() {
-    while (true) {
-        ReceivedLine received = receiveLine();
-        if (received.kind == "READY") {
-            return;
-        }
-        printOtherLine(received);
     }
 }
 
@@ -77,17 +68,25 @@ int nextRequestId = 1;
 
 // 명령 하나를 장비로 보내고, 그 명령의 대답을 받아서 돌려준다.
 // 번호와 검사값은 여기서 붙이므로, 부르는 쪽은 "GREEN ON" 같은 명령만 주면 된다.
+// 대답이 없으면 MAX_SEND_COUNT번까지 다시 보내고, 끝까지 없으면 "TIMEOUT"을 돌려준다.
 ReceivedLine sendCommand(std::string command) {
     int requestId = nextRequestId;
     nextRequestId = nextRequestId + 1;
 
     std::string commandLine = buildCommandLine(requestId, command);
-    std::cout << "send: " << commandLine << std::endl;
-    writeSerialLine(commandLine);
+    ReceivedLine reply;
+    // 다시 보낼 때도 번호는 그대로 쓴다. 같은 부탁을 한 번 더 말하는 것이기 때문이다.
+    for (int sendCount = 1; sendCount <= MAX_SEND_COUNT; sendCount++) {
+        std::cout << "send: " << commandLine << " (try " << sendCount << ")" << std::endl;
+        writeSerialLine(commandLine);
 
-    ReceivedLine reply = waitForReply(requestId);
-    std::cout << "reply to " << requestId << ": " << reply.kind << " [" << reply.content << "]"
-              << std::endl;
+        reply = waitForReply(requestId);
+        std::cout << "reply to " << requestId << ": " << reply.kind << " [" << reply.content
+                  << "]" << std::endl;
+        if (reply.kind != "TIMEOUT") {
+            return reply;
+        }
+    }
     return reply;
 }
 
@@ -101,13 +100,8 @@ int main() {
     }
     std::cout << PORT_NAME << " opened" << std::endl;
 
-    // 시간 초과를 눈으로 보려고 일부러 READY 전에 보낸다.
-    // 장비가 아직 시작하는 중이라 이 명령은 받지 못하고, 대답도 오지 않는다.
-    sendCommand("GREEN ON");
-
-    waitForReady();
-    std::cout << "equipment ready" << std::endl;
-
+    // 포트를 열면 Uno가 다시 시작해서 처음 몇 번은 듣지 못한다.
+    // sendCommand가 다시 보내 주므로, 장비가 깨어나면 대답이 온다.
     sendCommand("GREEN ON");
     sendCommand("TEMP?");
     sendCommand("YELLOW ON");
