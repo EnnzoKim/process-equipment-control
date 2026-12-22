@@ -1,0 +1,20 @@
+// 장비와의 연결: 명령을 보내 대답을 받고, 연결이 살아 있는지 지켜본다.
+// 메시지 형식(message)과 포트(serial_port)는 이 안에서 쓰므로, 부르는 쪽은 몰라도 된다.
+
+#pragma once
+
+#include <string>
+
+#include "message.h"
+
+// 장비와 연결한다. 연결했으면 true, 못 했으면 false를 돌려준다.
+bool connectEquipment();
+
+// 명령 하나를 장비로 보내고, 그 명령의 대답을 받아서 돌려준다.
+// 번호와 검사값은 안에서 붙이므로 "GREEN ON" 같은 명령만 주면 된다.
+// 대답이 없으면 몇 번 다시 보내고, 끝까지 없으면 kind가 "TIMEOUT"인 결과를 돌려준다.
+ReceivedLine sendCommand(std::string command);
+
+// 장비가 보낸 소식을 받고, 때가 되면 PING을 보내고, 끊겼으면 다시 연결한다.
+// 연결을 유지하려면 쉬지 않고 반복해서 불러야 한다.
+void updateEquipmentLink();

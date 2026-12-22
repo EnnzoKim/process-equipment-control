@@ -14,6 +14,7 @@ endif()
 # 새 .cpp 파일을 만들면 여기에 적어야 함께 컴파일된다.
 add_executable(comm_console
     src/main.cpp
+    src/equipment_link.cpp
     src/message.cpp
     src/serial_port.cpp
 )
