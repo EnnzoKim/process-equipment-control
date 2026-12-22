@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using System.Threading;
 
 namespace ControlProgram;
 
@@ -10,9 +11,33 @@ public static class EquipmentLink
     [DllImport("comm_library.dll")]
     private static extern int ConnectEquipment();
 
+    [DllImport("comm_library.dll")]
+    private static extern void UpdateEquipmentLink();
+
     // 장비와 연결한다. 연결했으면 true를 돌려준다.
+    // 연결되면 그때부터 뒤에서 연결을 지키는 일도 시작한다.
     public static bool Connect()
     {
-        return ConnectEquipment() == 1;
+        if (ConnectEquipment() != 1)
+        {
+            return false;
+        }
+
+        // 화면과 따로 움직이는 흐름(스레드)을 하나 만들어 KeepLink를 맡긴다.
+        // 화면 쪽에서 직접 반복하면 창이 멈춰서 버튼도 눌리지 않는다.
+        Thread linkThread = new Thread(KeepLink);
+        // 창을 닫으면 이 흐름도 함께 끝나게 한다. 없으면 창을 닫아도 프로그램이 계속 남는다.
+        linkThread.IsBackground = true;
+        linkThread.Start();
+        return true;
+    }
+
+    // 뒤에서 끝없이 돌면서 연결을 지킨다. 화면이 아니라 linkThread가 실행한다.
+    private static void KeepLink()
+    {
+        while (true)
+        {
+            UpdateEquipmentLink();
+        }
     }
 }

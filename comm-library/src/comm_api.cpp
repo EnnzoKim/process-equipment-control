@@ -12,3 +12,9 @@ extern "C" __declspec(dllexport) int ConnectEquipment() {
     }
     return 0;
 }
+
+// 소식을 받고, 때가 되면 PING을 보내고, 끊겼으면 다시 연결한다.
+// 연결한 뒤에는 쉬지 않고 반복해서 불러야 한다.
+extern "C" __declspec(dllexport) void UpdateEquipmentLink() {
+    updateEquipmentLink();
+}
