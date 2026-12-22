@@ -7,6 +7,13 @@
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
+    <!-- C++ DLL을 64비트로 만들었으므로 이 프로그램도 64비트로 맞춘다. 다르면 DLL을 부르지 못한다. -->
+    <PlatformTarget>x64</PlatformTarget>
   </PropertyGroup>
+
+  <ItemGroup>
+    <!-- 빌드할 때 C++ DLL을 실행 파일 옆으로 복사한다. -->
+    <None Include="..\comm-library\build\dll\comm_library.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 
 </Project>

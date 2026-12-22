@@ -18,3 +18,15 @@ add_executable(comm_console
     src/message.cpp
     src/serial_port.cpp
 )
+
+# C# 화면 프로그램이 불러 쓰는 DLL. 같은 통신 코드에 main 대신 창구(comm_api)를 붙인다.
+add_library(comm_library SHARED
+    src/comm_api.cpp
+    src/equipment_link.cpp
+    src/message.cpp
+    src/serial_port.cpp
+)
+# DLL을 항상 build/dll 폴더에 만든다. 화면 프로그램이 이 자리에서 가져간다.
+set_target_properties(comm_library PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "$<1:${CMAKE_SOURCE_DIR}/build/dll>"
+)
