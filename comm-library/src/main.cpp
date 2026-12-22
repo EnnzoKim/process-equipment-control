@@ -12,20 +12,14 @@ const int REPLY_TIMEOUT_MS = 1000;
 // 대답이 없을 때 같은 명령을 보내 보는 최대 횟수(처음 보낸 것 포함).
 // Uno가 다시 시작하는 데 2~3초 걸리므로, 1초씩 기다려 그 시간을 넘길 수 있게 5로 한다.
 const int MAX_SEND_COUNT = 5;
+// PING을 보내는 간격. 장비는 10초 동안 명령이 없으면 연결이 끊긴 것으로 보므로 그보다 짧게 한다.
+const int PING_INTERVAL_MS = 3000;
 
 // 지금 시각을 1000분의 1초 단위 숫자로 돌려준다. Arduino의 millis()와 같은 역할이다.
 // 두 번 불러서 뺀 값이 그 사이에 흐른 시간이다.
 long long currentTimeMs() {
     auto now = std::chrono::steady_clock::now().time_since_epoch();
     return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
-}
-
-// 장비가 보낸 줄 하나가 다 도착할 때까지 기다렸다가, 해석한 결과를 돌려준다.
-ReceivedLine receiveLine() {
-    std::string line;
-    while (!readSerialLine(line)) {
-    }
-    return parseLine(line);
 }
 
 // 기다리던 대답이 아닌 줄을 화면에 찍는다.
@@ -106,8 +100,16 @@ int main() {
     sendCommand("TEMP?");
     sendCommand("YELLOW ON");
 
-    // 그 뒤로는 장비가 보내는 소식을 계속 받아서 찍는다. 창을 닫으면 끝난다.
+    // 그 뒤로는 소식을 받아서 찍고, 때가 되면 PING을 보낸다. 창을 닫으면 끝난다.
+    long long lastPingTimeMs = currentTimeMs();
     while (true) {
-        printOtherLine(receiveLine());
+        std::string line;
+        if (readSerialLine(line)) {
+            printOtherLine(parseLine(line));
+        }
+        if (currentTimeMs() - lastPingTimeMs >= PING_INTERVAL_MS) {
+            sendCommand("PING");
+            lastPingTimeMs = currentTimeMs();
+        }
     }
 }
