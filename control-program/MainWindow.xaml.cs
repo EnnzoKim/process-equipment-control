@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls.Primitives;
 using System.Windows.Threading;
 
 namespace ControlProgram;
@@ -15,7 +16,7 @@ public partial class MainWindow : Window
 
     // 화면에 마지막으로 반영한 연결 횟수.
     private int shownConnectionCount = 0;
-    // 명령을 보내고 대답을 기다리는 중인지. 그동안은 버튼을 또 누르지 못하게 한다.
+    // 명령을 보내고 대답을 기다리는 중인지. 그동안 누른 스위치는 무시한다.
     private bool isSending = false;
 
     public MainWindow()
@@ -43,27 +44,53 @@ public partial class MainWindow : Window
         }
     }
 
-    private async void GreenOnButton_Click(object sender, RoutedEventArgs e)
+    // 네 스위치가 함께 쓴다. sender가 눌린 스위치이고, Tag에 부품 이름("GREEN" 등)이 적혀 있다.
+    private async void PartSwitch_Click(object sender, RoutedEventArgs e)
     {
-        if (await SendAndShowResult("GREEN ON") == CommandResult.Ok)
+        ToggleButton partSwitch = (ToggleButton)sender;
+        // 누르면 스위치가 먼저 바뀐다. 바뀐 값이 사용자가 원하는 상태다.
+        bool turnOn = partSwitch.IsChecked == true;
+        // 장비가 받아들이기 전에는 켜졌다고 보여 주지 않으려고 원래대로 되돌려 둔다.
+        partSwitch.IsChecked = !turnOn;
+        if (isSending)
         {
-            GreenStateText.Text = "초록 램프: 켜짐";
+            return;
+        }
+
+        string command = partSwitch.Tag + (turnOn ? " ON" : " OFF");
+        CommandResult result = await SendAndShowResult(command);
+        if (result == CommandResult.Ok)
+        {
+            ShowPartState(partSwitch, turnOn);
         }
     }
 
-    private async void GreenOffButton_Click(object sender, RoutedEventArgs e)
+    // 스위치 하나에 상태를 보여 준다. true=켜짐, false=꺼짐, null=알 수 없음
+    private void ShowPartState(ToggleButton partSwitch, bool? state)
     {
-        if (await SendAndShowResult("GREEN OFF") == CommandResult.Ok)
+        partSwitch.IsChecked = state;
+        if (state == null)
         {
-            GreenStateText.Text = "초록 램프: 꺼짐";
+            partSwitch.Content = "알 수 없음";
         }
+        else
+        {
+            partSwitch.Content = state == true ? "켜짐" : "꺼짐";
+        }
+    }
+
+    private void ShowAllPartStates(bool? state)
+    {
+        ShowPartState(GreenSwitch, state);
+        ShowPartState(YellowSwitch, state);
+        ShowPartState(RedSwitch, state);
+        ShowPartState(BuzzerSwitch, state);
     }
 
     // 명령을 보내고 결과를 화면에 적은 뒤, 그 결과를 돌려준다.
     private async Task<CommandResult> SendAndShowResult(string command)
     {
         isSending = true;
-        LampPanel.IsEnabled = false;
         ResultText.Text = command + " 보내는 중...";
 
         // Send는 대답이 올 때까지 돌아오지 않으므로 다른 스레드에 맡긴다.
@@ -87,12 +114,12 @@ public partial class MainWindow : Window
     private void ShowConnectionState()
     {
         bool isConnected = EquipmentLink.IsConnected();
-        LampPanel.IsEnabled = isConnected && !isSending;
+        OutputPanel.IsEnabled = isConnected;
         if (!isConnected)
         {
             StatusText.Text = "연결 끊김 - 다시 연결하는 중";
             // 끊긴 동안에는 장비를 볼 수 없으므로 켜짐이나 꺼짐이라고 적지 않는다.
-            GreenStateText.Text = "초록 램프: 알 수 없음";
+            ShowAllPartStates(null);
             ResultText.Text = "";
             return;
         }
@@ -101,8 +128,8 @@ public partial class MainWindow : Window
         int connectionCount = EquipmentLink.ConnectionCount();
         if (connectionCount != shownConnectionCount)
         {
-            // 연결할 때마다 Uno가 다시 시작하고, 시작하면 램프는 꺼져 있다.
-            GreenStateText.Text = "초록 램프: 꺼짐";
+            // 연결할 때마다 Uno가 다시 시작하고, 시작하면 램프와 부저는 꺼져 있다.
+            ShowAllPartStates(false);
             ResultText.Text = "";
             shownConnectionCount = connectionCount;
         }
