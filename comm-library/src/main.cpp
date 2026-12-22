@@ -1,5 +1,6 @@
 #include <chrono>
 #include <iostream>
+#include <thread>
 
 #include "message.h"
 #include "serial_port.h"
@@ -14,6 +15,8 @@ const int REPLY_TIMEOUT_MS = 1000;
 const int MAX_SEND_COUNT = 5;
 // PING을 보내는 간격. 장비는 10초 동안 명령이 없으면 연결이 끊긴 것으로 보므로 그보다 짧게 한다.
 const int PING_INTERVAL_MS = 3000;
+// 연결이 끊긴 뒤 포트를 다시 열어 보는 간격.
+const int RECONNECT_INTERVAL_MS = 1000;
 
 // 지금 시각을 1000분의 1초 단위 숫자로 돌려준다. Arduino의 millis()와 같은 역할이다.
 // 두 번 불러서 뺀 값이 그 사이에 흐른 시간이다.
@@ -84,6 +87,18 @@ ReceivedLine sendCommand(std::string command) {
     return reply;
 }
 
+// 끊긴 포트를 닫고, 다시 열릴 때까지 RECONNECT_INTERVAL_MS마다 열어 본다.
+// 램프나 히터를 끊기기 전 상태로 되돌리지는 않는다. 저절로 다시 켜지면 위험하기 때문이다.
+void reconnect() {
+    std::cout << "connection lost, reconnecting..." << std::endl;
+    closeSerialPort();
+    while (!openSerialPort(PORT_NAME, BAUD_RATE)) {
+        // 쉬지 않고 열어 보면 컴퓨터만 바쁘므로 잠깐 쉰다. Arduino의 delay()와 같다.
+        std::this_thread::sleep_for(std::chrono::milliseconds(RECONNECT_INTERVAL_MS));
+    }
+    std::cout << PORT_NAME << " opened again" << std::endl;
+}
+
 // PC에서 도는 프로그램은 main 함수에서 시작해서, main이 끝나면 프로그램도 끝난다.
 // (Arduino의 setup과 loop는 없다)
 int main() {
@@ -108,7 +123,11 @@ int main() {
             printOtherLine(parseLine(line));
         }
         if (currentTimeMs() - lastPingTimeMs >= PING_INTERVAL_MS) {
-            sendCommand("PING");
+            ReceivedLine reply = sendCommand("PING");
+            // 여러 번 불러도 대답이 없으면 연결이 끊긴 것으로 본다.
+            if (reply.kind == "TIMEOUT") {
+                reconnect();
+            }
             lastPingTimeMs = currentTimeMs();
         }
     }
