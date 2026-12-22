@@ -50,6 +50,25 @@ ReceivedLine waitForReply(int requestId) {
     }
 }
 
+// 다음 명령에 붙일 번호. 명령을 보낼 때마다 1씩 올려서 같은 번호가 두 번 쓰이지 않게 한다.
+int nextRequestId = 1;
+
+// 명령 하나를 장비로 보내고, 그 명령의 대답을 받아서 돌려준다.
+// 번호와 검사값은 여기서 붙이므로, 부르는 쪽은 "GREEN ON" 같은 명령만 주면 된다.
+ReceivedLine sendCommand(std::string command) {
+    int requestId = nextRequestId;
+    nextRequestId = nextRequestId + 1;
+
+    std::string commandLine = buildCommandLine(requestId, command);
+    std::cout << "send: " << commandLine << std::endl;
+    writeSerialLine(commandLine);
+
+    ReceivedLine reply = waitForReply(requestId);
+    std::cout << "reply to " << requestId << ": " << reply.kind << " [" << reply.content << "]"
+              << std::endl;
+    return reply;
+}
+
 // PC에서 도는 프로그램은 main 함수에서 시작해서, main이 끝나면 프로그램도 끝난다.
 // (Arduino의 setup과 loop는 없다)
 int main() {
@@ -63,12 +82,9 @@ int main() {
     waitForReady();
     std::cout << "equipment ready" << std::endl;
 
-    std::string commandLine = buildCommandLine(1, "GREEN ON");
-    std::cout << "send: " << commandLine << std::endl;
-    writeSerialLine(commandLine);
-
-    ReceivedLine reply = waitForReply(1);
-    std::cout << "reply to 1: " << reply.kind << " [" << reply.content << "]" << std::endl;
+    sendCommand("GREEN ON");
+    sendCommand("TEMP?");
+    sendCommand("YELLOW ON");
 
     // 그 뒤로는 장비가 보내는 소식을 계속 받아서 찍는다. 창을 닫으면 끝난다.
     while (true) {
