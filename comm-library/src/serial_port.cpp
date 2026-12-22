@@ -83,6 +83,17 @@ bool readSerialLine(std::string& line) {
     return takeLineFromReceivedText(line);
 }
 
+bool writeSerialLine(std::string line) {
+    // 장비는 엔터를 만나야 한 줄이 끝났다고 보고 명령을 처리한다.
+    std::string textToSend = line + "\n";
+    DWORD writtenCount = 0;
+    if (!WriteFile(portHandle, textToSend.c_str(), (DWORD)textToSend.size(), &writtenCount,
+                   nullptr)) {
+        return false;
+    }
+    return writtenCount == textToSend.size();
+}
+
 void closeSerialPort() {
     if (portHandle != INVALID_HANDLE_VALUE) {
         CloseHandle(portHandle);

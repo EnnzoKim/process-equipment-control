@@ -15,5 +15,9 @@ bool openSerialPort(std::string portName, int baudRate);
 // 아직 한 줄이 안 됐으면 잠깐 기다려 보고 false를 돌려준다. 반복해서 부르며 쓴다.
 bool readSerialLine(std::string& line);
 
+// 한 줄을 장비로 보낸다. 줄 끝의 엔터는 이 함수가 붙인다.
+// 다 보냈으면 true, 못 보냈으면 false를 돌려준다.
+bool writeSerialLine(std::string line);
+
 // 포트를 닫는다.
 void closeSerialPort();

@@ -31,6 +31,13 @@ int main() {
         std::string line;
         if (readSerialLine(line)) {
             printParsedLine(line);
+            // 포트를 열면 Uno가 다시 시작하고, 준비가 끝나면 READY를 보낸다.
+            // 그 전에 보낸 명령은 장비가 받지 못하므로 READY를 본 뒤에 보낸다.
+            if (parseLine(line).kind == "READY") {
+                std::string commandLine = buildCommandLine(1, "GREEN ON");
+                std::cout << "send: " << commandLine << std::endl;
+                writeSerialLine(commandLine);
+            }
         }
     }
 }
