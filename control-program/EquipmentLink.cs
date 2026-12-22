@@ -3,6 +3,15 @@ using System.Threading;
 
 namespace ControlProgram;
 
+// 명령을 보낸 결과. 숫자는 C++의 SendCommand가 돌려주는 값과 같아야 한다.
+public enum CommandResult
+{
+    Ok = 0,
+    Error = 1,
+    Timeout = 2,
+    Disconnected = 3,
+}
+
 // C++로 만든 통신 라이브러리(comm_library.dll)를 부르는 곳.
 // 화면 쪽은 DLL을 직접 다루지 않고 여기 있는 함수만 쓴다.
 public static class EquipmentLink
@@ -16,6 +25,12 @@ public static class EquipmentLink
 
     [DllImport("comm_library.dll")]
     private static extern int IsEquipmentConnected();
+
+    [DllImport("comm_library.dll")]
+    private static extern int SendCommand(string command);
+
+    [DllImport("comm_library.dll")]
+    private static extern int GetConnectionCount();
 
     // 장비와 연결한다. 연결했으면 true를 돌려준다.
     // 연결되면 그때부터 뒤에서 연결을 지키는 일도 시작한다.
@@ -39,6 +54,19 @@ public static class EquipmentLink
     public static bool IsConnected()
     {
         return IsEquipmentConnected() == 1;
+    }
+
+    // 지금까지 연결한 횟수. 값이 늘었으면 그 사이에 장비가 다시 시작한 것이다.
+    public static int ConnectionCount()
+    {
+        return GetConnectionCount();
+    }
+
+    // 명령 하나를 보내고 결과를 돌려준다. 예: Send("GREEN ON")
+    // 대답이 올 때까지(최대 약 5초) 돌아오지 않는다.
+    public static CommandResult Send(string command)
+    {
+        return (CommandResult)SendCommand(command);
     }
 
     // 뒤에서 끝없이 돌면서 연결을 지킨다. 화면이 아니라 linkThread가 실행한다.

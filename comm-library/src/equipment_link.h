@@ -13,6 +13,7 @@ bool connectEquipment();
 // 명령 하나를 장비로 보내고, 그 명령의 대답을 받아서 돌려준다.
 // 번호와 검사값은 안에서 붙이므로 "GREEN ON" 같은 명령만 주면 된다.
 // 대답이 없으면 몇 번 다시 보내고, 끝까지 없으면 kind가 "TIMEOUT"인 결과를 돌려준다.
+// 끊겨 있으면 보내지 않고 kind가 "DISCONNECTED"인 결과를 돌려준다.
 ReceivedLine sendCommand(std::string command);
 
 // 장비가 보낸 소식을 받고, 때가 되면 PING을 보내고, 끊겼으면 다시 연결한다.
@@ -21,3 +22,6 @@ void updateEquipmentLink();
 
 // 지금 연결돼 있으면 true, 끊겨서 다시 연결하는 중이면 false를 돌려준다.
 bool isEquipmentConnected();
+
+// 지금까지 포트를 연 횟수를 돌려준다. 값이 늘었으면 그 사이에 장비가 다시 시작한 것이다.
+int getConnectionCount();

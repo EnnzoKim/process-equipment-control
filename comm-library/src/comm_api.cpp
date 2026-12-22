@@ -26,3 +26,24 @@ extern "C" __declspec(dllexport) int IsEquipmentConnected() {
     }
     return 0;
 }
+
+// 지금까지 포트를 연 횟수. 값이 늘었으면 그 사이에 장비가 다시 시작한 것이다.
+extern "C" __declspec(dllexport) int GetConnectionCount() {
+    return getConnectionCount();
+}
+
+// 명령 하나를 보내고 결과를 숫자로 돌려준다. 숫자의 뜻은 C#의 CommandResult와 같아야 한다.
+// 0: 성공(OK), 1: 장비가 거절(ERROR), 2: 대답 없음(TIMEOUT), 3: 끊겨 있어서 보내지 않음
+extern "C" __declspec(dllexport) int SendCommand(const char* command) {
+    ReceivedLine reply = sendCommand(command);
+    if (reply.kind == "OK") {
+        return 0;
+    }
+    if (reply.kind == "ERROR") {
+        return 1;
+    }
+    if (reply.kind == "TIMEOUT") {
+        return 2;
+    }
+    return 3;
+}

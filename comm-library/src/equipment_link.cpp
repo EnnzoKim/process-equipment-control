@@ -3,6 +3,7 @@
 #include <atomic>
 #include <chrono>
 #include <iostream>
+#include <mutex>
 #include <thread>
 
 #include "serial_port.h"
@@ -17,6 +18,8 @@ const int REPLY_TIMEOUT_MS = 1000;
 const int MAX_SEND_COUNT = 5;
 // PING을 보내는 간격. 장비는 10초 동안 명령이 없으면 연결이 끊긴 것으로 보므로 그보다 짧게 한다.
 const int PING_INTERVAL_MS = 3000;
+// 연결을 지키는 스레드가 포트를 놓고 쉬는 시간. 이 사이에 다른 스레드가 명령을 보낸다.
+const int PORT_YIELD_MS = 5;
 // 연결이 끊긴 뒤 포트를 다시 열어 보는 간격.
 const int RECONNECT_INTERVAL_MS = 1000;
 
@@ -65,6 +68,11 @@ ReceivedLine waitForReply(int requestId) {
 // 지금 연결돼 있는지. 연결을 지키는 스레드가 적고, 화면 스레드가 읽는다.
 // atomic: 두 스레드가 동시에 읽고 써도 값이 꼬이지 않는 변수.
 std::atomic<bool> connected = false;
+// 포트를 연 횟수. 늘었으면 장비가 다시 시작해서 램프 등이 모두 꺼졌다는 뜻이다.
+std::atomic<int> connectionCount = 0;
+// 포트를 한 번에 한 스레드만 쓰게 하는 잠금.
+// 두 스레드가 함께 읽으면 한쪽이 다른 쪽의 대답을 가져가 버린다.
+std::mutex portMutex;
 // 마지막 PING이 끝난 시각.
 long long lastPingTimeMs = 0;
 // 다음 명령에 붙일 번호. 명령을 보낼 때마다 1씩 올려서 같은 번호가 두 번 쓰이지 않게 한다.
@@ -77,11 +85,13 @@ bool connectEquipment() {
     }
     std::cout << PORT_NAME << " opened" << std::endl;
     lastPingTimeMs = currentTimeMs();
+    connectionCount++;
     connected = true;
     return true;
 }
 
-ReceivedLine sendCommand(std::string command) {
+// 명령을 보내고 대답을 기다린다. portMutex를 잠근 상태에서만 부른다.
+ReceivedLine sendAndWaitForReply(std::string command) {
     int requestId = nextRequestId;
     nextRequestId = nextRequestId + 1;
 
@@ -102,17 +112,31 @@ ReceivedLine sendCommand(std::string command) {
     return reply;
 }
 
+ReceivedLine sendCommand(std::string command) {
+    // 다른 스레드가 포트를 쓰고 있으면 여기서 기다린다. 함수가 끝나면 잠금이 저절로 풀린다.
+    std::lock_guard<std::mutex> lock(portMutex);
+    if (!connected) {
+        // 끊긴 동안 누른 명령을 모아 두었다가 나중에 보내지 않는다. 뒤늦게 움직이면 위험하다.
+        ReceivedLine disconnected;
+        disconnected.kind = "DISCONNECTED";
+        disconnected.requestId = 0;
+        disconnected.content = "";
+        return disconnected;
+    }
+    return sendAndWaitForReply(command);
+}
+
 // 끊긴 포트를 닫고, 다시 열릴 때까지 RECONNECT_INTERVAL_MS마다 열어 본다.
 // 램프나 히터를 끊기기 전 상태로 되돌리지는 않는다. 저절로 다시 켜지면 위험하기 때문이다.
 void reconnect() {
     std::cout << "connection lost, reconnecting..." << std::endl;
-    connected = false;
     closeSerialPort();
     while (!openSerialPort(PORT_NAME, BAUD_RATE)) {
         // 쉬지 않고 열어 보면 컴퓨터만 바쁘므로 잠깐 쉰다. Arduino의 delay()와 같다.
         std::this_thread::sleep_for(std::chrono::milliseconds(RECONNECT_INTERVAL_MS));
     }
     std::cout << PORT_NAME << " opened again" << std::endl;
+    connectionCount++;
     connected = true;
 }
 
@@ -120,17 +144,32 @@ bool isEquipmentConnected() {
     return connected;
 }
 
+int getConnectionCount() {
+    return connectionCount;
+}
+
 void updateEquipmentLink() {
-    std::string line;
-    if (readSerialLine(line)) {
-        printOtherLine(parseLine(line));
-    }
-    if (currentTimeMs() - lastPingTimeMs >= PING_INTERVAL_MS) {
-        ReceivedLine reply = sendCommand("PING");
-        // 여러 번 불러도 대답이 없으면 연결이 끊긴 것으로 본다.
-        if (reply.kind == "TIMEOUT") {
-            reconnect();
+    // 이 중괄호를 벗어나면 잠금이 풀린다.
+    {
+        std::lock_guard<std::mutex> lock(portMutex);
+        std::string line;
+        if (readSerialLine(line)) {
+            printOtherLine(parseLine(line));
         }
+        if (currentTimeMs() - lastPingTimeMs >= PING_INTERVAL_MS) {
+            ReceivedLine reply = sendAndWaitForReply("PING");
+            // 여러 번 불러도 대답이 없으면 연결이 끊긴 것으로 본다.
+            if (reply.kind == "TIMEOUT") {
+                connected = false;
+            }
+            lastPingTimeMs = currentTimeMs();
+        }
+    }
+
+    if (!connected) {
+        reconnect();
         lastPingTimeMs = currentTimeMs();
     }
+    // 쉬지 않고 바로 다시 잠그면, 기다리던 다른 스레드가 들어올 틈이 없다.
+    std::this_thread::sleep_for(std::chrono::milliseconds(PORT_YIELD_MS));
 }
