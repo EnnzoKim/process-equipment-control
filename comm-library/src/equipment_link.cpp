@@ -1,5 +1,6 @@
 #include "equipment_link.h"
 
+#include <atomic>
 #include <chrono>
 #include <iostream>
 #include <thread>
@@ -61,6 +62,9 @@ ReceivedLine waitForReply(int requestId) {
     return timedOut;
 }
 
+// 지금 연결돼 있는지. 연결을 지키는 스레드가 적고, 화면 스레드가 읽는다.
+// atomic: 두 스레드가 동시에 읽고 써도 값이 꼬이지 않는 변수.
+std::atomic<bool> connected = false;
 // 마지막 PING이 끝난 시각.
 long long lastPingTimeMs = 0;
 // 다음 명령에 붙일 번호. 명령을 보낼 때마다 1씩 올려서 같은 번호가 두 번 쓰이지 않게 한다.
@@ -73,6 +77,7 @@ bool connectEquipment() {
     }
     std::cout << PORT_NAME << " opened" << std::endl;
     lastPingTimeMs = currentTimeMs();
+    connected = true;
     return true;
 }
 
@@ -101,12 +106,18 @@ ReceivedLine sendCommand(std::string command) {
 // 램프나 히터를 끊기기 전 상태로 되돌리지는 않는다. 저절로 다시 켜지면 위험하기 때문이다.
 void reconnect() {
     std::cout << "connection lost, reconnecting..." << std::endl;
+    connected = false;
     closeSerialPort();
     while (!openSerialPort(PORT_NAME, BAUD_RATE)) {
         // 쉬지 않고 열어 보면 컴퓨터만 바쁘므로 잠깐 쉰다. Arduino의 delay()와 같다.
         std::this_thread::sleep_for(std::chrono::milliseconds(RECONNECT_INTERVAL_MS));
     }
     std::cout << PORT_NAME << " opened again" << std::endl;
+    connected = true;
+}
+
+bool isEquipmentConnected() {
+    return connected;
 }
 
 void updateEquipmentLink() {

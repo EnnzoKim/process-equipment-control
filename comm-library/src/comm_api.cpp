@@ -18,3 +18,11 @@ extern "C" __declspec(dllexport) int ConnectEquipment() {
 extern "C" __declspec(dllexport) void UpdateEquipmentLink() {
     updateEquipmentLink();
 }
+
+// 지금 연결돼 있으면 1, 끊겨서 다시 연결하는 중이면 0을 돌려준다.
+extern "C" __declspec(dllexport) int IsEquipmentConnected() {
+    if (isEquipmentConnected()) {
+        return 1;
+    }
+    return 0;
+}

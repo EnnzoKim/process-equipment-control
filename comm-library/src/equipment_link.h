@@ -18,3 +18,6 @@ ReceivedLine sendCommand(std::string command);
 // 장비가 보낸 소식을 받고, 때가 되면 PING을 보내고, 끊겼으면 다시 연결한다.
 // 연결을 유지하려면 쉬지 않고 반복해서 불러야 한다.
 void updateEquipmentLink();
+
+// 지금 연결돼 있으면 true, 끊겨서 다시 연결하는 중이면 false를 돌려준다.
+bool isEquipmentConnected();

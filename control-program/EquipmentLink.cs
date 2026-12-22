@@ -14,6 +14,9 @@ public static class EquipmentLink
     [DllImport("comm_library.dll")]
     private static extern void UpdateEquipmentLink();
 
+    [DllImport("comm_library.dll")]
+    private static extern int IsEquipmentConnected();
+
     // 장비와 연결한다. 연결했으면 true를 돌려준다.
     // 연결되면 그때부터 뒤에서 연결을 지키는 일도 시작한다.
     public static bool Connect()
@@ -30,6 +33,12 @@ public static class EquipmentLink
         linkThread.IsBackground = true;
         linkThread.Start();
         return true;
+    }
+
+    // 지금 연결돼 있으면 true, 끊겨서 다시 연결하는 중이면 false를 돌려준다.
+    public static bool IsConnected()
+    {
+        return IsEquipmentConnected() == 1;
     }
 
     // 뒤에서 끝없이 돌면서 연결을 지킨다. 화면이 아니라 linkThread가 실행한다.
