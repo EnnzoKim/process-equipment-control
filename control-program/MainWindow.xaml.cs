@@ -108,6 +108,22 @@ public partial class MainWindow : Window
     private void RefreshTimer_Tick(object? sender, EventArgs e)
     {
         ShowConnectionState();
+        ShowTemperature();
+    }
+
+    // 장비가 마지막으로 알려 준 온도를 화면에 옮긴다.
+    private void ShowTemperature()
+    {
+        double? temperature = EquipmentLink.Temperature();
+        if (temperature == null)
+        {
+            TemperatureText.Text = "온도 알 수 없음";
+        }
+        else
+        {
+            // F1: 소수점 아래 한 자리까지 적는다.
+            TemperatureText.Text = "온도 " + temperature.Value.ToString("F1") + " °C";
+        }
     }
 
     // 지금 연결 상태를 화면에 옮긴다.

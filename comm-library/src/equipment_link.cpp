@@ -2,6 +2,8 @@
 
 #include <atomic>
 #include <chrono>
+#include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <mutex>
 #include <thread>
@@ -30,10 +32,25 @@ long long currentTimeMs() {
     return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
 }
 
-// 기다리던 대답이 아닌 줄을 화면에 찍는다.
+// 장비가 마지막으로 알려 준 온도(섭씨). 아직 모르면 NAN(숫자가 아님을 뜻하는 특별한 값)이다.
+std::atomic<double> latestTemperature = NAN;
+
+// 소식에 담긴 값을 꺼내 변수에 적어 둔다. 화면은 이 변수를 읽어 간다.
+// 예: content가 "TEMP 25.8"이면 25.8을 적는다.
+void storeEventValue(std::string content) {
+    const std::string temperatureName = "TEMP ";
+    if (content.rfind(temperatureName, 0) == 0) {
+        std::string valueText = content.substr(temperatureName.size());
+        // 받은 것은 글자라서, 비교하고 계산할 수 있게 숫자로 바꾼다.
+        latestTemperature = std::atof(valueText.c_str());
+    }
+}
+
+// 기다리던 대답이 아닌 줄을 처리한다.
 // EVENT는 장비가 알아서 보낸 소식이고, 그 밖의 것은 지금은 쓰지 않는 줄이다.
-void printOtherLine(ReceivedLine received) {
+void handleOtherLine(ReceivedLine received) {
     if (received.kind == "EVENT") {
+        storeEventValue(received.content);
         std::cout << "  event: " << received.content << std::endl;
     } else {
         std::cout << "  ignored: kind=" << received.kind << std::endl;
@@ -56,7 +73,7 @@ ReceivedLine waitForReply(int requestId) {
         if (isReply && received.requestId == requestId) {
             return received;
         }
-        printOtherLine(received);
+        handleOtherLine(received);
     }
     ReceivedLine timedOut;
     timedOut.kind = "TIMEOUT";
@@ -144,6 +161,10 @@ bool isEquipmentConnected() {
     return connected;
 }
 
+double getTemperature() {
+    return latestTemperature;
+}
+
 int getConnectionCount() {
     return connectionCount;
 }
@@ -154,13 +175,15 @@ void updateEquipmentLink() {
         std::lock_guard<std::mutex> lock(portMutex);
         std::string line;
         if (readSerialLine(line)) {
-            printOtherLine(parseLine(line));
+            handleOtherLine(parseLine(line));
         }
         if (currentTimeMs() - lastPingTimeMs >= PING_INTERVAL_MS) {
             ReceivedLine reply = sendAndWaitForReply("PING");
             // 여러 번 불러도 대답이 없으면 연결이 끊긴 것으로 본다.
             if (reply.kind == "TIMEOUT") {
                 connected = false;
+                // 옛 온도를 남겨 두면 지금 온도로 착각하므로 모르는 값으로 되돌린다.
+                latestTemperature = NAN;
             }
             lastPingTimeMs = currentTimeMs();
         }

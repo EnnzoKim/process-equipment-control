@@ -32,6 +32,9 @@ public static class EquipmentLink
     [DllImport("comm_library.dll")]
     private static extern int GetConnectionCount();
 
+    [DllImport("comm_library.dll")]
+    private static extern double GetTemperature();
+
     // 장비와 연결한다. 연결했으면 true를 돌려준다.
     // 연결되면 그때부터 뒤에서 연결을 지키는 일도 시작한다.
     public static bool Connect()
@@ -60,6 +63,17 @@ public static class EquipmentLink
     public static int ConnectionCount()
     {
         return GetConnectionCount();
+    }
+
+    // 장비가 마지막으로 알려 준 온도(섭씨). 아직 모르거나 끊겨 있으면 null이다.
+    public static double? Temperature()
+    {
+        double value = GetTemperature();
+        if (double.IsNaN(value))
+        {
+            return null;
+        }
+        return value;
     }
 
     // 명령 하나를 보내고 결과를 돌려준다. 예: Send("GREEN ON")

@@ -25,3 +25,6 @@ bool isEquipmentConnected();
 
 // 지금까지 포트를 연 횟수를 돌려준다. 값이 늘었으면 그 사이에 장비가 다시 시작한 것이다.
 int getConnectionCount();
+
+// 장비가 마지막으로 알려 준 온도(섭씨)를 돌려준다. 아직 모르거나 끊겨 있으면 NAN이다.
+double getTemperature();

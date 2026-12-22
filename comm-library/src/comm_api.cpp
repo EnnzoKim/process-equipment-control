@@ -32,6 +32,11 @@ extern "C" __declspec(dllexport) int GetConnectionCount() {
     return getConnectionCount();
 }
 
+// 장비가 마지막으로 알려 준 온도(섭씨). 아직 모르거나 끊겨 있으면 NAN이다.
+extern "C" __declspec(dllexport) double GetTemperature() {
+    return getTemperature();
+}
+
 // 명령 하나를 보내고 결과를 숫자로 돌려준다. 숫자의 뜻은 C#의 CommandResult와 같아야 한다.
 // 0: 성공(OK), 1: 장비가 거절(ERROR), 2: 대답 없음(TIMEOUT), 3: 끊겨 있어서 보내지 않음
 extern "C" __declspec(dllexport) int SendCommand(const char* command) {
