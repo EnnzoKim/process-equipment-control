@@ -1,3 +1,4 @@
+#include <chrono>
 #include <iostream>
 
 #include "message.h"
@@ -6,6 +7,15 @@
 // 장비가 연결된 포트와 통신 속도. 속도는 펌웨어의 Serial.begin(115200)과 같아야 한다.
 const std::string PORT_NAME = "COM3";
 const int BAUD_RATE = 115200;
+// 명령을 보낸 뒤 대답을 기다리는 최대 시간. 이 시간이 지나면 대답이 안 온 것으로 친다.
+const int REPLY_TIMEOUT_MS = 1000;
+
+// 지금 시각을 1000분의 1초 단위 숫자로 돌려준다. Arduino의 millis()와 같은 역할이다.
+// 두 번 불러서 뺀 값이 그 사이에 흐른 시간이다.
+long long currentTimeMs() {
+    auto now = std::chrono::steady_clock::now().time_since_epoch();
+    return std::chrono::duration_cast<std::chrono::milliseconds>(now).count();
+}
 
 // 장비가 보낸 줄 하나가 다 도착할 때까지 기다렸다가, 해석한 결과를 돌려준다.
 ReceivedLine receiveLine() {
@@ -37,17 +47,29 @@ void waitForReady() {
     }
 }
 
-// requestId번 명령의 대답(OK 또는 ERROR)이 올 때까지 기다렸다가 돌려준다.
+// requestId번 명령의 대답(OK 또는 ERROR)을 REPLY_TIMEOUT_MS 동안 기다렸다가 돌려준다.
 // 대답은 EVENT와 섞여서 오므로, 번호가 같은 대답만 골라낸다.
+// 시간 안에 대답이 안 오면 kind가 "TIMEOUT"인 결과를 돌려준다.
 ReceivedLine waitForReply(int requestId) {
-    while (true) {
-        ReceivedLine received = receiveLine();
+    long long startTimeMs = currentTimeMs();
+    while (currentTimeMs() - startTimeMs < REPLY_TIMEOUT_MS) {
+        std::string line;
+        if (!readSerialLine(line)) {
+            // 아직 한 줄이 안 됐다. 시간이 남았는지 다시 보러 간다.
+            continue;
+        }
+        ReceivedLine received = parseLine(line);
         bool isReply = received.kind == "OK" || received.kind == "ERROR";
         if (isReply && received.requestId == requestId) {
             return received;
         }
         printOtherLine(received);
     }
+    ReceivedLine timedOut;
+    timedOut.kind = "TIMEOUT";
+    timedOut.requestId = requestId;
+    timedOut.content = "";
+    return timedOut;
 }
 
 // 다음 명령에 붙일 번호. 명령을 보낼 때마다 1씩 올려서 같은 번호가 두 번 쓰이지 않게 한다.
@@ -78,6 +100,10 @@ int main() {
         return 1;
     }
     std::cout << PORT_NAME << " opened" << std::endl;
+
+    // 시간 초과를 눈으로 보려고 일부러 READY 전에 보낸다.
+    // 장비가 아직 시작하는 중이라 이 명령은 받지 못하고, 대답도 오지 않는다.
+    sendCommand("GREEN ON");
 
     waitForReady();
     std::cout << "equipment ready" << std::endl;
