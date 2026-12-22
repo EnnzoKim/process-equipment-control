@@ -1,0 +1,12 @@
+<!-- C# 프로그램을 만드는 방법을 적은 파일. C++의 CMakeLists.txt와 같은 역할이다. -->
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!-- 까만 콘솔 창 없이 화면만 있는 윈도우 프로그램 -->
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+</Project>
