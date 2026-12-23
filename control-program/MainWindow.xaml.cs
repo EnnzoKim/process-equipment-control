@@ -109,6 +109,25 @@ public partial class MainWindow : Window
     {
         ShowConnectionState();
         ShowTemperature();
+        ShowDoor();
+    }
+
+    // 장비가 마지막으로 알려 준 문 상태를 화면에 옮긴다.
+    private void ShowDoor()
+    {
+        DoorState door = EquipmentLink.Door();
+        if (door == DoorState.Open)
+        {
+            DoorText.Text = "문 열림";
+        }
+        else if (door == DoorState.Closed)
+        {
+            DoorText.Text = "문 닫힘";
+        }
+        else
+        {
+            DoorText.Text = "문 알 수 없음";
+        }
     }
 
     // 장비가 마지막으로 알려 준 온도를 화면에 옮긴다.

@@ -35,14 +35,29 @@ long long currentTimeMs() {
 // 장비가 마지막으로 알려 준 온도(섭씨). 아직 모르면 NAN(숫자가 아님을 뜻하는 특별한 값)이다.
 std::atomic<double> latestTemperature = NAN;
 
+// 장비가 마지막으로 알려 준 문 상태. 아직 모르면 DOOR_UNKNOWN이다.
+std::atomic<int> latestDoorState = DOOR_UNKNOWN;
+
+// 장비가 보낸 문 상태 글자("OPEN" 또는 "CLOSED")를 숫자로 바꿔 적어 둔다.
+void storeDoorState(std::string doorText) {
+    if (doorText == "OPEN") {
+        latestDoorState = DOOR_OPEN;
+    } else if (doorText == "CLOSED") {
+        latestDoorState = DOOR_CLOSED;
+    }
+}
+
 // 소식에 담긴 값을 꺼내 변수에 적어 둔다. 화면은 이 변수를 읽어 간다.
 // 예: content가 "TEMP 25.8"이면 25.8을 적는다.
 void storeEventValue(std::string content) {
     const std::string temperatureName = "TEMP ";
+    const std::string doorName = "DOOR ";
     if (content.rfind(temperatureName, 0) == 0) {
         std::string valueText = content.substr(temperatureName.size());
         // 받은 것은 글자라서, 비교하고 계산할 수 있게 숫자로 바꾼다.
         latestTemperature = std::atof(valueText.c_str());
+    } else if (content.rfind(doorName, 0) == 0) {
+        storeDoorState(content.substr(doorName.size()));
     }
 }
 
@@ -165,6 +180,10 @@ double getTemperature() {
     return latestTemperature;
 }
 
+int getDoorState() {
+    return latestDoorState;
+}
+
 int getConnectionCount() {
     return connectionCount;
 }
@@ -182,8 +201,15 @@ void updateEquipmentLink() {
             // 여러 번 불러도 대답이 없으면 연결이 끊긴 것으로 본다.
             if (reply.kind == "TIMEOUT") {
                 connected = false;
-                // 옛 온도를 남겨 두면 지금 온도로 착각하므로 모르는 값으로 되돌린다.
+                // 옛 값을 남겨 두면 지금 값으로 착각하므로 모르는 값으로 되돌린다.
                 latestTemperature = NAN;
+                latestDoorState = DOOR_UNKNOWN;
+            } else {
+                // 문 소식은 바뀔 때만 오므로, 한 번 놓치면 계속 틀린 채로 남는다. 그래서 가끔 직접 묻는다.
+                ReceivedLine doorReply = sendAndWaitForReply("DOOR?");
+                if (doorReply.kind == "OK") {
+                    storeDoorState(doorReply.content);
+                }
             }
             lastPingTimeMs = currentTimeMs();
         }

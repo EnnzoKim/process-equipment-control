@@ -12,6 +12,14 @@ public enum CommandResult
     Disconnected = 3,
 }
 
+// 문 상태. 숫자는 C++의 DOOR_UNKNOWN, DOOR_OPEN, DOOR_CLOSED와 같아야 한다.
+public enum DoorState
+{
+    Unknown = 0,
+    Open = 1,
+    Closed = 2,
+}
+
 // C++로 만든 통신 라이브러리(comm_library.dll)를 부르는 곳.
 // 화면 쪽은 DLL을 직접 다루지 않고 여기 있는 함수만 쓴다.
 public static class EquipmentLink
@@ -34,6 +42,9 @@ public static class EquipmentLink
 
     [DllImport("comm_library.dll")]
     private static extern double GetTemperature();
+
+    [DllImport("comm_library.dll")]
+    private static extern int GetDoorState();
 
     // 장비와 연결한다. 연결했으면 true를 돌려준다.
     // 연결되면 그때부터 뒤에서 연결을 지키는 일도 시작한다.
@@ -74,6 +85,12 @@ public static class EquipmentLink
             return null;
         }
         return value;
+    }
+
+    // 장비가 마지막으로 알려 준 문 상태. 아직 모르거나 끊겨 있으면 Unknown이다.
+    public static DoorState Door()
+    {
+        return (DoorState)GetDoorState();
     }
 
     // 명령 하나를 보내고 결과를 돌려준다. 예: Send("GREEN ON")

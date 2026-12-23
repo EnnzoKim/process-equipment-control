@@ -28,3 +28,11 @@ int getConnectionCount();
 
 // 장비가 마지막으로 알려 준 온도(섭씨)를 돌려준다. 아직 모르거나 끊겨 있으면 NAN이다.
 double getTemperature();
+
+// 문 상태를 나타내는 숫자. C#의 DoorState와 같아야 한다.
+const int DOOR_UNKNOWN = 0;
+const int DOOR_OPEN = 1;
+const int DOOR_CLOSED = 2;
+
+// 장비가 마지막으로 알려 준 문 상태를 돌려준다. 아직 모르거나 끊겨 있으면 DOOR_UNKNOWN이다.
+int getDoorState();
