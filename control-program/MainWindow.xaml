@@ -16,6 +16,8 @@
             <Button x:Name="StopButton" Content="정지" FontSize="18" Padding="20,6" Margin="8,0,0,0" IsEnabled="False"
                     Click="StopButton_Click" />
         </StackPanel>
+        <!-- 운전 중일 때만 보인다. 공정의 지금 단계를 적는다. -->
+        <TextBlock x:Name="ProcessText" FontSize="18" Margin="0,10,0,0" Visibility="Collapsed" />
         <!-- 알람일 때만 보인다. -->
         <StackPanel x:Name="AlarmPanel" Orientation="Horizontal" Margin="0,10,0,0" Visibility="Collapsed">
             <TextBlock x:Name="AlarmText" FontSize="16" Foreground="Red" Width="300" TextWrapping="Wrap"

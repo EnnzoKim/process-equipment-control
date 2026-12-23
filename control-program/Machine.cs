@@ -1,3 +1,5 @@
+using System;
+
 namespace ControlProgram;
 
 // 장비가 지금 무엇을 하는 중인지.
@@ -5,10 +7,19 @@ public enum MachineState
 {
     // 대기: 시작을 기다린다. 부품을 손으로 켜고 끌 수 있다.
     Idle,
-    // 운전: 자동 온도 조절 중이다. 부품을 손으로 바꿀 수 없다.
+    // 운전: 자동 공정 중이다. 부품을 손으로 바꿀 수 없다.
     Running,
     // 알람: 이상이 생겨서 멈췄다. 사람이 확인해야 대기로 돌아간다.
     Alarm,
+}
+
+// 운전 중에 공정의 어느 단계에 있는지. 위에서 아래로 차례로 넘어간다.
+public enum ProcessStep
+{
+    // 데우기: 공정 온도가 될 때까지 기다린다.
+    Heating,
+    // 유지: 공정 온도로 정해진 시간을 보낸다.
+    Holding,
 }
 
 // 장비의 상태를 기억하고 바꾼다. 어떤 상태에서 무엇을 할 수 있는지는 모두 여기서 정한다.
@@ -18,8 +29,18 @@ public static class Machine
     // 이보다 뜨거우면 이상으로 본다(섭씨). 목표 온도는 60도까지라서, 넘었다면 무언가 잘못된 것이다.
     private const double MaxTemperature = 65;
 
+    // 공정에서 데울 온도(섭씨)와 그 온도를 유지할 시간(초).
+    // 실제 히터가 없어서 온도 센서를 손으로 잡아 데운다. 그래서 체온으로 닿는 온도로 정했다.
+    public const int ProcessTemperature = 30;
+    private const int HoldSeconds = 30;
+
     // 밖에서는 읽기만 할 수 있고, 바꾸는 것은 이 파일 안에서만 한다.
     public static MachineState State { get; private set; } = MachineState.Idle;
+    // 지금 공정 단계. 운전 상태에서만 뜻이 있다.
+    public static ProcessStep Step { get; private set; } = ProcessStep.Heating;
+    // 유지를 시작한 시각(컴퓨터가 켜진 뒤 지난 밀리초).
+    private static long holdStartMs = 0;
+
     // 알람이 난 이유. 알람 상태에서만 뜻이 있다.
     public static string AlarmReason { get; private set; } = "";
     // 알람이 났는데 아직 히터를 끄지 못했는지. 끌 때까지 SendAlarmOutputs를 다시 부른다.
@@ -60,6 +81,7 @@ public static class Machine
         int connectionCount = EquipmentLink.ConnectionCount();
         bool started = EquipmentLink.Send("YELLOW OFF") == CommandResult.Ok
             && EquipmentLink.Send("GREEN ON") == CommandResult.Ok
+            && EquipmentLink.Send("SETPOINT " + ProcessTemperature) == CommandResult.Ok
             && EquipmentLink.Send("AUTO ON") == CommandResult.Ok;
         // 도중에 다시 연결됐으면 장비가 다시 시작해서 앞에 켠 것이 꺼져 있다.
         // 도중에 알람이 났으면 State가 Alarm으로 바뀌어 있다. 그때도 운전으로 넘어가면 안 된다.
@@ -71,6 +93,7 @@ public static class Machine
         }
 
         runningConnectionCount = connectionCount;
+        Step = ProcessStep.Heating;
         State = MachineState.Running;
         return null;
     }
@@ -98,6 +121,34 @@ public static class Machine
         EquipmentLink.Send("GREEN OFF");
         EquipmentLink.Send("YELLOW ON");
         return true;
+    }
+
+    // 다음 단계로 넘어갈 때가 됐으면 넘어간다. 마지막 단계까지 끝났으면 true를 돌려준다.
+    // 운전 중에 반복해서 부른다. 기다리지 않고 지금 상황만 보고 바로 돌아온다.
+    public static bool AdvanceProcess()
+    {
+        if (State != MachineState.Running)
+        {
+            return false;
+        }
+
+        if (Step == ProcessStep.Heating)
+        {
+            if (EquipmentLink.Temperature() >= ProcessTemperature)
+            {
+                holdStartMs = Environment.TickCount64;
+                Step = ProcessStep.Holding;
+            }
+            return false;
+        }
+        return RemainingHoldSeconds() == 0;
+    }
+
+    // 유지 단계에서 남은 시간(초). 다 지났으면 0이다.
+    public static int RemainingHoldSeconds()
+    {
+        long elapsedSeconds = (Environment.TickCount64 - holdStartMs) / 1000;
+        return (int)Math.Max(0, HoldSeconds - elapsedSeconds);
     }
 
     // 이상이 있는지 본다. 있으면 알람 상태로 바꾸고 true를 돌려준다.
@@ -134,6 +185,11 @@ public static class Machine
         if (EquipmentLink.Door() == DoorState.Open)
         {
             return "운전 중에 문이 열렸습니다";
+        }
+        // 손잡이로 목표를 바꾸면 정해진 온도로 공정을 할 수 없다.
+        if (EquipmentLink.Setpoint() != ProcessTemperature)
+        {
+            return "운전 중에 목표 온도가 바뀌었습니다";
         }
         return null;
     }

@@ -86,10 +86,16 @@ public partial class MainWindow : Window
         ResultText.Text = "시작하는 중...";
         string? failure = await Task.Run(() => Machine.Start());
         isSending = false;
-        ShowMachineResult(failure, "운전을 시작했습니다");
+        ShowMachineResult(failure, "공정을 시작했습니다");
     }
 
     private async void StopButton_Click(object sender, RoutedEventArgs e)
+    {
+        await StopMachine("정지했습니다");
+    }
+
+    // 운전을 멈추고 결과를 적는다. 정지 버튼을 눌렀을 때와 공정이 끝났을 때 함께 쓴다.
+    private async Task StopMachine(string successText)
     {
         // 정지는 다른 명령을 보내는 중이어도 무시하지 않는다. 그 명령이 끝나면 바로 이어서 나간다.
         isStopping = true;
@@ -97,7 +103,7 @@ public partial class MainWindow : Window
         ResultText.Text = "정지하는 중...";
         string? failure = await Task.Run(() => Machine.Stop());
         isStopping = false;
-        ShowMachineResult(failure, "정지했습니다");
+        ShowMachineResult(failure, successText);
     }
 
     private async void AlarmButton_Click(object sender, RoutedEventArgs e)
@@ -190,6 +196,17 @@ public partial class MainWindow : Window
         StartButton.IsEnabled = isConnected && isIdle;
         StopButton.IsEnabled = isConnected && isRunning && !isStopping;
         OutputPanel.IsEnabled = isConnected && isIdle;
+        // 공정 중에는 목표 온도를 바꿀 수 없다.
+        SetpointPanel.IsEnabled = isConnected && !isRunning;
+        ProcessText.Visibility = isRunning ? Visibility.Visible : Visibility.Collapsed;
+        if (Machine.Step == ProcessStep.Heating)
+        {
+            ProcessText.Text = "데우는 중 (" + Machine.ProcessTemperature + " °C까지)";
+        }
+        else
+        {
+            ProcessText.Text = "유지 중 (남은 시간 " + Machine.RemainingHoldSeconds() + "초)";
+        }
         AlarmPanel.Visibility = isAlarm ? Visibility.Visible : Visibility.Collapsed;
         AlarmText.Text = Machine.AlarmReason;
         // 히터를 끄기 전에는 확인할 수 없다.
@@ -269,6 +286,12 @@ public partial class MainWindow : Window
 
         await WatchForAlarm();
 
+        // 알람을 먼저 보고, 이상이 없을 때만 공정을 진행한다.
+        if (!isStopping && Machine.AdvanceProcess())
+        {
+            await StopMachine("공정을 마쳤습니다");
+        }
+
         if (needsIdleLamp && !isSending && EquipmentLink.IsConnected() && Machine.State == MachineState.Idle)
         {
             needsIdleLamp = false;
@@ -343,7 +366,6 @@ public partial class MainWindow : Window
     private void ShowConnectionState()
     {
         bool isConnected = EquipmentLink.IsConnected();
-        SetpointPanel.IsEnabled = isConnected;
         if (!isConnected)
         {
             StatusText.Text = "연결 끊김 - 다시 연결하는 중";
