@@ -42,6 +42,14 @@ extern "C" __declspec(dllexport) int GetDoorState() {
     return getDoorState();
 }
 
+// 히터가 켜져 있으면 1, 꺼져 있으면 0. 장비가 스스로 켜고 끈 것도 반영된다.
+extern "C" __declspec(dllexport) int IsHeaterOn() {
+    if (isHeaterOn()) {
+        return 1;
+    }
+    return 0;
+}
+
 // 명령 하나를 보내고 결과를 숫자로 돌려준다. 숫자의 뜻은 C#의 CommandResult와 같아야 한다.
 // 0: 성공(OK), 1: 장비가 거절(ERROR), 2: 대답 없음(TIMEOUT), 3: 끊겨 있어서 보내지 않음
 extern "C" __declspec(dllexport) int SendCommand(const char* command) {

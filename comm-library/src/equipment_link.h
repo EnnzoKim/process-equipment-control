@@ -36,3 +36,7 @@ const int DOOR_CLOSED = 2;
 
 // 장비가 마지막으로 알려 준 문 상태를 돌려준다. 아직 모르거나 끊겨 있으면 DOOR_UNKNOWN이다.
 int getDoorState();
+
+// 히터가 켜져 있으면 true. 장비가 스스로 켜고 끈 것도 반영된다.
+// 끊겨 있는 동안의 값은 믿을 수 없으므로 isEquipmentConnected()와 함께 본다.
+bool isHeaterOn();

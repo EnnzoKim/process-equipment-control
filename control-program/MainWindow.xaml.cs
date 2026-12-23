@@ -62,6 +62,7 @@ public partial class MainWindow : Window
         if (result == CommandResult.Ok)
         {
             ShowPartState(partSwitch, turnOn);
+            ShowHeater();
         }
     }
 
@@ -87,6 +88,7 @@ public partial class MainWindow : Window
         ShowPartState(BuzzerSwitch, state);
         ShowPartState(HeaterSwitch, state);
         ShowPartState(FanSwitch, state);
+        ShowPartState(AutoSwitch, state);
     }
 
     // 명령을 보내고 결과를 화면에 적은 뒤, 그 결과를 돌려준다.
@@ -112,6 +114,20 @@ public partial class MainWindow : Window
         ShowConnectionState();
         ShowTemperature();
         ShowDoor();
+        ShowHeater();
+    }
+
+    // 히터 상태를 화면에 옮긴다. 자동일 때는 장비가 스스로 바꾸므로 계속 읽어 와야 한다.
+    private void ShowHeater()
+    {
+        if (!EquipmentLink.IsConnected())
+        {
+            // 끊겼을 때의 "알 수 없음"은 ShowConnectionState가 적는다.
+            return;
+        }
+        ShowPartState(HeaterSwitch, EquipmentLink.HeaterOn());
+        // 자동일 때 손으로 바꾸면 장비가 곧 다시 바꿔 버리므로 누르지 못하게 한다.
+        HeaterSwitch.IsEnabled = AutoSwitch.IsChecked != true;
     }
 
     // 장비가 마지막으로 알려 준 문 상태를 화면에 옮긴다.

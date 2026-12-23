@@ -46,6 +46,9 @@ public static class EquipmentLink
     [DllImport("comm_library.dll")]
     private static extern int GetDoorState();
 
+    [DllImport("comm_library.dll")]
+    private static extern int IsHeaterOn();
+
     // 장비와 연결한다. 연결했으면 true를 돌려준다.
     // 연결되면 그때부터 뒤에서 연결을 지키는 일도 시작한다.
     public static bool Connect()
@@ -91,6 +94,12 @@ public static class EquipmentLink
     public static DoorState Door()
     {
         return (DoorState)GetDoorState();
+    }
+
+    // 히터가 켜져 있으면 true. 장비가 스스로 켜고 끈 것도 반영된다.
+    public static bool HeaterOn()
+    {
+        return IsHeaterOn() == 1;
     }
 
     // 명령 하나를 보내고 결과를 돌려준다. 예: Send("GREEN ON")

@@ -47,6 +47,9 @@ void storeDoorState(std::string doorText) {
     }
 }
 
+// 히터가 켜져 있는지. PC의 명령으로도, 장비 스스로도 바뀌므로 두 곳에서 모두 여기에 적는다.
+std::atomic<bool> heaterOn = false;
+
 // 소식에 담긴 값을 꺼내 변수에 적어 둔다. 화면은 이 변수를 읽어 간다.
 // 예: content가 "TEMP 25.8"이면 25.8을 적는다.
 void storeEventValue(std::string content) {
@@ -58,6 +61,11 @@ void storeEventValue(std::string content) {
         latestTemperature = std::atof(valueText.c_str());
     } else if (content.rfind(doorName, 0) == 0) {
         storeDoorState(content.substr(doorName.size()));
+    } else if (content == "HEATER ON") {
+        // 자동 온도 조절 중에 장비가 스스로 켜고 끈 것이다.
+        heaterOn = true;
+    } else if (content == "HEATER OFF") {
+        heaterOn = false;
     }
 }
 
@@ -144,6 +152,16 @@ ReceivedLine sendAndWaitForReply(std::string command) {
     return reply;
 }
 
+// 장비가 받아들인 명령 때문에 히터가 바뀌었으면 적어 둔다.
+void storeHeaterAfterCommand(std::string command) {
+    if (command == "HEATER ON") {
+        heaterOn = true;
+    } else if (command == "HEATER OFF" || command == "AUTO OFF") {
+        // 펌웨어는 자동 온도 조절을 끌 때 히터도 끄지만, 그때는 EVENT를 보내지 않는다.
+        heaterOn = false;
+    }
+}
+
 ReceivedLine sendCommand(std::string command) {
     // 다른 스레드가 포트를 쓰고 있으면 여기서 기다린다. 함수가 끝나면 잠금이 저절로 풀린다.
     std::lock_guard<std::mutex> lock(portMutex);
@@ -155,7 +173,11 @@ ReceivedLine sendCommand(std::string command) {
         disconnected.content = "";
         return disconnected;
     }
-    return sendAndWaitForReply(command);
+    ReceivedLine reply = sendAndWaitForReply(command);
+    if (reply.kind == "OK") {
+        storeHeaterAfterCommand(command);
+    }
+    return reply;
 }
 
 // 끊긴 포트를 닫고, 다시 열릴 때까지 RECONNECT_INTERVAL_MS마다 열어 본다.
@@ -168,6 +190,8 @@ void reconnect() {
         std::this_thread::sleep_for(std::chrono::milliseconds(RECONNECT_INTERVAL_MS));
     }
     std::cout << PORT_NAME << " opened again" << std::endl;
+    // 다시 연결하면 장비도 다시 시작해서 히터가 꺼져 있다.
+    heaterOn = false;
     connectionCount++;
     connected = true;
 }
@@ -182,6 +206,10 @@ double getTemperature() {
 
 int getDoorState() {
     return latestDoorState;
+}
+
+bool isHeaterOn() {
+    return heaterOn;
 }
 
 int getConnectionCount() {
