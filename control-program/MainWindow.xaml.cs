@@ -17,6 +17,9 @@ public partial class MainWindow : Window
     // 정해진 간격마다 함수를 불러 주는 시계. 화면 스레드에서 불러 주므로 글자를 바꿔도 된다.
     private readonly DispatcherTimer refreshTimer = new DispatcherTimer();
 
+    // 최근 온도를 그리는 그래프.
+    private readonly TemperatureGraph temperatureGraph;
+
     // 화면에 마지막으로 반영한 연결 횟수.
     private int shownConnectionCount = 0;
     // 화면에 마지막으로 반영한 연결 상태. 끊긴 순간에만 한 번 기록하려고 기억한다.
@@ -34,6 +37,7 @@ public partial class MainWindow : Window
     {
         // MainWindow.xaml에 적은 글자와 버튼을 실제로 만든다.
         InitializeComponent();
+        temperatureGraph = new TemperatureGraph(GraphPlot);
 
         refreshTimer.Interval = TimeSpan.FromMilliseconds(RefreshIntervalMs);
         refreshTimer.Tick += RefreshTimer_Tick;
@@ -324,6 +328,7 @@ public partial class MainWindow : Window
         ShowDoor();
         ShowHeater();
         ShowSetpoint();
+        temperatureGraph.Add(EquipmentLink.Temperature(), EquipmentLink.Setpoint());
 
         await WatchForAlarm();
 
