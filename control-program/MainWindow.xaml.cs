@@ -44,7 +44,7 @@ public partial class MainWindow : Window
         }
     }
 
-    // 네 스위치가 함께 쓴다. sender가 눌린 스위치이고, Tag에 부품 이름("GREEN" 등)이 적혀 있다.
+    // 모든 부품 스위치가 함께 쓴다. sender가 눌린 스위치이고, Tag에 부품 이름("GREEN" 등)이 적혀 있다.
     private async void PartSwitch_Click(object sender, RoutedEventArgs e)
     {
         ToggleButton partSwitch = (ToggleButton)sender;
@@ -85,6 +85,8 @@ public partial class MainWindow : Window
         ShowPartState(YellowSwitch, state);
         ShowPartState(RedSwitch, state);
         ShowPartState(BuzzerSwitch, state);
+        ShowPartState(HeaterSwitch, state);
+        ShowPartState(FanSwitch, state);
     }
 
     // 명령을 보내고 결과를 화면에 적은 뒤, 그 결과를 돌려준다.
@@ -163,7 +165,7 @@ public partial class MainWindow : Window
         int connectionCount = EquipmentLink.ConnectionCount();
         if (connectionCount != shownConnectionCount)
         {
-            // 연결할 때마다 Uno가 다시 시작하고, 시작하면 램프와 부저는 꺼져 있다.
+            // 연결할 때마다 Uno가 다시 시작하고, 시작하면 모든 부품은 꺼져 있다.
             ShowAllPartStates(false);
             ResultText.Text = "";
             shownConnectionCount = connectionCount;
