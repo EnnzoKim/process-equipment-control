@@ -1,4 +1,3 @@
-# Visual Studio와 CMake가 만드는 빌드 결과물. 소스가 아니라서 올리지 않는다.
 .vs/
 out/
 build/

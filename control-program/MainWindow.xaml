@@ -1,17 +1,12 @@
-<!-- 화면의 생김새. 버튼을 눌렀을 때 할 일은 MainWindow.xaml.cs에 있다. -->
 <Window x:Class="ControlProgram.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:scottplot="clr-namespace:ScottPlot.WPF;assembly=ScottPlot.WPF"
         Title="미니 공정 장비" Width="880" Height="795">
-    <!-- DockPanel: 한쪽 가장자리에 먼저 붙이고, 남은 자리를 마지막 것이 차지한다. -->
     <DockPanel Margin="20">
-        <!-- 오른쪽: 위에는 온도 그래프, 아래에는 기록. -->
         <DockPanel DockPanel.Dock="Right" Width="380" Margin="20,0,0,0">
             <TextBlock DockPanel.Dock="Top" Text="온도 그래프 (점선은 목표)" FontSize="20" />
-            <!-- WpfPlot: ScottPlot 라이브러리의 그래프. 값을 넣는 일은 TemperatureGraph.cs가 한다. -->
             <scottplot:WpfPlot x:Name="GraphPlot" DockPanel.Dock="Top" Height="260" Margin="0,8,0,16" />
-            <!-- 기록: 있었던 일이 시각과 함께 쌓인다. 새 줄이 맨 위에 온다. -->
             <TextBlock DockPanel.Dock="Top" Text="기록" FontSize="20" />
             <ListBox x:Name="LogList" FontSize="14" Margin="0,8,0,0" />
         </DockPanel>
@@ -19,8 +14,6 @@
             <TextBlock x:Name="StatusText" Text="연결 안 됨" FontSize="20" />
             <Button x:Name="ConnectButton" Content="연결하기" FontSize="20" Margin="0,20,0,0" Padding="10"
                     Click="ConnectButton_Click" />
-            <!-- 레시피: 공정에서 데울 온도와 유지할 시간. 시작을 누를 때 읽는다. -->
-            <!-- 실제 히터가 없어 센서를 손으로 데우므로, 처음 값은 체온으로 닿는 30도로 둔다. -->
             <StackPanel x:Name="RecipePanel" Orientation="Horizontal" Margin="0,16,0,0">
                 <TextBlock Text="공정 온도" FontSize="18" VerticalAlignment="Center" />
                 <TextBox x:Name="RecipeTemperatureInput" Text="30" FontSize="18" Width="50" Padding="4" Margin="8,0,4,0" />
@@ -29,7 +22,6 @@
                 <TextBox x:Name="RecipeSecondsInput" Text="30" FontSize="18" Width="50" Padding="4" Margin="8,0,4,0" />
                 <TextBlock Text="초" FontSize="18" VerticalAlignment="Center" />
             </StackPanel>
-            <!-- 장비 상태와 시작, 정지. 누를 수 있는지는 ShowMachineState가 정한다. -->
             <StackPanel Orientation="Horizontal" Margin="0,16,0,0">
                 <TextBlock x:Name="MachineStateText" Text="상태 알 수 없음" FontSize="20" FontWeight="Bold" Width="170"
                            VerticalAlignment="Center" />
@@ -38,9 +30,7 @@
                 <Button x:Name="StopButton" Content="정지" FontSize="18" Padding="20,6" Margin="8,0,0,0" IsEnabled="False"
                         Click="StopButton_Click" />
             </StackPanel>
-            <!-- 운전 중일 때만 보인다. 공정의 지금 단계를 적는다. -->
             <TextBlock x:Name="ProcessText" FontSize="18" Margin="0,10,0,0" Visibility="Collapsed" />
-            <!-- 알람일 때만 보인다. -->
             <StackPanel x:Name="AlarmPanel" Orientation="Horizontal" Margin="0,10,0,0" Visibility="Collapsed">
                 <TextBlock x:Name="AlarmText" FontSize="16" Foreground="Red" Width="300" TextWrapping="Wrap"
                            VerticalAlignment="Center" />
@@ -56,8 +46,6 @@
                 </StackPanel>
             </StackPanel>
             <TextBlock x:Name="DoorText" Text="문 알 수 없음" FontSize="20" Margin="0,8,0,0" />
-            <!-- 연결되기 전에는 누를 수 없다. 연결 상태에 따라 ShowConnectionState가 바꾼다. -->
-            <!-- Grid: 칸을 나눠 놓는 표. Grid.Row는 몇 번째 줄, Grid.Column은 몇 번째 칸인지이고 0부터 센다. -->
             <Grid x:Name="OutputPanel" Margin="0,20,0,0" IsEnabled="False">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="150" />
@@ -73,7 +61,6 @@
                     <RowDefinition Height="42" />
                 </Grid.RowDefinitions>
 
-                <!-- ToggleButton: 누를 때마다 켜짐과 꺼짐이 바뀌는 버튼. Tag는 명령에 쓰는 부품 이름이다. -->
                 <TextBlock Grid.Row="0" Grid.Column="0" Text="초록 램프" FontSize="18" VerticalAlignment="Center" />
                 <ToggleButton x:Name="GreenSwitch" Grid.Row="0" Grid.Column="1" Tag="GREEN" Content="알 수 없음"
                               FontSize="18" Margin="4" Click="PartSwitch_Click" />

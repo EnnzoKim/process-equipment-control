@@ -1,25 +1,19 @@
-<!-- C# 프로그램을 만드는 방법을 적은 파일. C++의 CMakeLists.txt와 같은 역할이다. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <!-- 까만 콘솔 창 없이 화면만 있는 윈도우 프로그램 -->
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <UseWPF>true</UseWPF>
     <Nullable>enable</Nullable>
-    <!-- C++ DLL을 64비트로 만들었으므로 이 프로그램도 64비트로 맞춘다. 다르면 DLL을 부르지 못한다. -->
     <PlatformTarget>x64</PlatformTarget>
-    <!-- NU1701: ScottPlot이 쓰는 부품 하나가 예전 .NET용이라는 경고. 동작을 확인했으므로 끈다. -->
     <NoWarn>$(NoWarn);NU1701</NoWarn>
   </PropertyGroup>
 
   <ItemGroup>
-    <!-- 빌드할 때 C++ DLL을 실행 파일 옆으로 복사한다. -->
     <None Include="..\comm-library\build\dll\comm_library.dll" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
-    <!-- 그래프 라이브러리. NuGet에서 받으며, 빌드할 때 없으면 자동으로 내려받는다. -->
     <PackageReference Include="ScottPlot.WPF" Version="5.1.59" />
   </ItemGroup>
 
