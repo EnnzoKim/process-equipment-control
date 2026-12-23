@@ -23,6 +23,8 @@ public partial class MainWindow : Window
     private bool isSending = false;
     // 정지하는 중인지. 정지 버튼이 두 번 눌리지 않게 한다.
     private bool isStopping = false;
+    // 알람 때문에 히터를 끄는 명령을 보내는 중인지.
+    private bool isSendingAlarmOutputs = false;
     // 대기를 나타내는 노란 램프를 켜야 하는지. 새로 연결되면 장비의 램프가 모두 꺼져 있다.
     private bool needsIdleLamp = false;
 
@@ -98,7 +100,55 @@ public partial class MainWindow : Window
         ShowMachineResult(failure, "정지했습니다");
     }
 
-    // 시작이나 정지가 끝난 뒤 화면을 맞춘다. failure가 null이면 성공이다.
+    private async void AlarmButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (isSending)
+        {
+            return;
+        }
+
+        isSending = true;
+        ResultText.Text = "대기로 돌아가는 중...";
+        string? failure = await Task.Run(() => Machine.AcknowledgeAlarm());
+        isSending = false;
+        if (failure == null)
+        {
+            ShowPartState(RedSwitch, false);
+            // 노란 램프는 AcknowledgeAlarm이 이미 켰다.
+            needsIdleLamp = false;
+        }
+        ShowMachineResult(failure, "알람을 확인했습니다");
+    }
+
+    // 이상이 있는지 보고, 있으면 히터를 끈다. 0.5초마다 불린다.
+    private async Task WatchForAlarm()
+    {
+        // 정지하는 중에는 이미 히터를 끄고 있다.
+        if (!isStopping && Machine.CheckForAlarm())
+        {
+            ShowMachineState();
+            ResultText.Text = "";
+        }
+
+        if (Machine.NeedsAlarmOutputs && !isSendingAlarmOutputs && EquipmentLink.IsConnected())
+        {
+            isSendingAlarmOutputs = true;
+            // 실패하면 NeedsAlarmOutputs가 그대로라서 다음 번에 다시 보낸다.
+            bool isOff = await Task.Run(() => Machine.SendAlarmOutputs());
+            isSendingAlarmOutputs = false;
+            if (isOff)
+            {
+                ShowConnectionState();
+                ShowPartState(AutoSwitch, false);
+                ShowPartState(GreenSwitch, false);
+                ShowPartState(YellowSwitch, false);
+                ShowPartState(RedSwitch, true);
+                ShowHeater();
+            }
+        }
+    }
+
+    // 시작, 정지, 알람 확인이 끝난 뒤 화면을 맞춘다. failure가 null이면 성공이다.
     private void ShowMachineResult(string? failure, string successText)
     {
         ShowConnectionState();
@@ -121,8 +171,15 @@ public partial class MainWindow : Window
     private void ShowMachineState()
     {
         bool isConnected = EquipmentLink.IsConnected();
+        bool isIdle = Machine.State == MachineState.Idle;
         bool isRunning = Machine.State == MachineState.Running;
-        if (!isConnected)
+        bool isAlarm = Machine.State == MachineState.Alarm;
+        if (isAlarm)
+        {
+            // 끊겨 있어도 알람은 계속 보여 준다.
+            MachineStateText.Text = "상태 알람";
+        }
+        else if (!isConnected)
         {
             MachineStateText.Text = "상태 알 수 없음";
         }
@@ -130,9 +187,13 @@ public partial class MainWindow : Window
         {
             MachineStateText.Text = isRunning ? "상태 운전" : "상태 대기";
         }
-        StartButton.IsEnabled = isConnected && !isRunning;
+        StartButton.IsEnabled = isConnected && isIdle;
         StopButton.IsEnabled = isConnected && isRunning && !isStopping;
-        OutputPanel.IsEnabled = isConnected && !isRunning;
+        OutputPanel.IsEnabled = isConnected && isIdle;
+        AlarmPanel.Visibility = isAlarm ? Visibility.Visible : Visibility.Collapsed;
+        AlarmText.Text = Machine.AlarmReason;
+        // 히터를 끄기 전에는 확인할 수 없다.
+        AlarmButton.IsEnabled = isConnected && !Machine.NeedsAlarmOutputs;
     }
 
     // "적용" 버튼을 누르면 불린다. 적힌 값을 확인하고 목표 온도로 보낸다.
@@ -206,7 +267,9 @@ public partial class MainWindow : Window
         ShowHeater();
         ShowSetpoint();
 
-        if (needsIdleLamp && !isSending && EquipmentLink.IsConnected())
+        await WatchForAlarm();
+
+        if (needsIdleLamp && !isSending && EquipmentLink.IsConnected() && Machine.State == MachineState.Idle)
         {
             needsIdleLamp = false;
             if (await SendAndShowResult("YELLOW ON") == CommandResult.Ok)
@@ -287,7 +350,6 @@ public partial class MainWindow : Window
             // 끊긴 동안에는 장비를 볼 수 없으므로 켜짐이나 꺼짐이라고 적지 않는다.
             ShowAllPartStates(null);
             ResultText.Text = "";
-            Machine.Reset();
             ShowMachineState();
             return;
         }
@@ -300,7 +362,6 @@ public partial class MainWindow : Window
             ShowAllPartStates(false);
             ResultText.Text = "";
             shownConnectionCount = connectionCount;
-            Machine.Reset();
             needsIdleLamp = true;
         }
         ShowMachineState();

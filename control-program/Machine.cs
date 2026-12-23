@@ -7,14 +7,26 @@ public enum MachineState
     Idle,
     // 운전: 자동 온도 조절 중이다. 부품을 손으로 바꿀 수 없다.
     Running,
+    // 알람: 이상이 생겨서 멈췄다. 사람이 확인해야 대기로 돌아간다.
+    Alarm,
 }
 
 // 장비의 상태를 기억하고 바꾼다. 어떤 상태에서 무엇을 할 수 있는지는 모두 여기서 정한다.
 // 화면의 글자나 버튼은 다루지 않는다.
 public static class Machine
 {
+    // 이보다 뜨거우면 이상으로 본다(섭씨). 목표 온도는 60도까지라서, 넘었다면 무언가 잘못된 것이다.
+    private const double MaxTemperature = 65;
+
     // 밖에서는 읽기만 할 수 있고, 바꾸는 것은 이 파일 안에서만 한다.
     public static MachineState State { get; private set; } = MachineState.Idle;
+    // 알람이 난 이유. 알람 상태에서만 뜻이 있다.
+    public static string AlarmReason { get; private set; } = "";
+    // 알람이 났는데 아직 히터를 끄지 못했는지. 끌 때까지 SendAlarmOutputs를 다시 부른다.
+    public static bool NeedsAlarmOutputs { get; private set; } = false;
+
+    // 운전을 시작할 때의 연결 횟수. 달라졌으면 운전 중에 연결이 끊긴 적이 있는 것이다.
+    private static int runningConnectionCount = 0;
 
     // 운전을 시작한다. 시작했으면 null, 못 했으면 그 이유를 돌려준다.
     // 장비의 대답을 기다리므로 화면 스레드에서 직접 부르지 않는다.
@@ -35,18 +47,30 @@ public static class Machine
             return "문 상태를 알 수 없어 시작할 수 없습니다";
         }
 
+        double? temperature = EquipmentLink.Temperature();
+        if (temperature == null)
+        {
+            return "온도를 알 수 없어 시작할 수 없습니다";
+        }
+        if (temperature > MaxTemperature)
+        {
+            return "온도가 너무 높아 시작할 수 없습니다";
+        }
+
         int connectionCount = EquipmentLink.ConnectionCount();
         bool started = EquipmentLink.Send("YELLOW OFF") == CommandResult.Ok
             && EquipmentLink.Send("GREEN ON") == CommandResult.Ok
             && EquipmentLink.Send("AUTO ON") == CommandResult.Ok;
         // 도중에 다시 연결됐으면 장비가 다시 시작해서 앞에 켠 것이 꺼져 있다.
-        if (!started || EquipmentLink.ConnectionCount() != connectionCount)
+        // 도중에 알람이 났으면 State가 Alarm으로 바뀌어 있다. 그때도 운전으로 넘어가면 안 된다.
+        if (!started || EquipmentLink.ConnectionCount() != connectionCount || State != MachineState.Idle)
         {
             // 대답만 못 받고 실제로는 켜졌을 수 있으므로 끄라고 한 번 더 보낸다.
             TurnOutputsToIdle();
-            return "장비가 명령에 답하지 않아 시작하지 못했습니다";
+            return "시작하는 중에 문제가 생겨 멈췄습니다";
         }
 
+        runningConnectionCount = connectionCount;
         State = MachineState.Running;
         return null;
     }
@@ -76,9 +100,75 @@ public static class Machine
         return true;
     }
 
-    // 연결이 끊겼을 때 부른다. 장비가 다시 시작하면 모두 꺼져 있으므로 대기로 되돌린다.
-    public static void Reset()
+    // 이상이 있는지 본다. 있으면 알람 상태로 바꾸고 true를 돌려준다.
+    // 명령은 보내지 않으므로 바로 끝난다. 히터는 이어서 SendAlarmOutputs가 끈다.
+    public static bool CheckForAlarm()
     {
+        string? problem = FindProblem();
+        if (State == MachineState.Alarm || problem == null)
+        {
+            return false;
+        }
+        AlarmReason = problem;
+        NeedsAlarmOutputs = true;
+        State = MachineState.Alarm;
+        return true;
+    }
+
+    // 지금 알람을 내야 할 이유를 돌려준다. 이상이 없으면 null이다.
+    private static string? FindProblem()
+    {
+        // 온도는 대기 중에도 본다. 히터를 손으로 켜 두었을 수 있다.
+        if (EquipmentLink.Temperature() > MaxTemperature)
+        {
+            return "온도가 " + MaxTemperature + "도를 넘었습니다";
+        }
+        if (State != MachineState.Running)
+        {
+            return null;
+        }
+        if (!EquipmentLink.IsConnected() || EquipmentLink.ConnectionCount() != runningConnectionCount)
+        {
+            return "운전 중에 장비와 연결이 끊겼습니다";
+        }
+        if (EquipmentLink.Door() == DoorState.Open)
+        {
+            return "운전 중에 문이 열렸습니다";
+        }
+        return null;
+    }
+
+    // 히터를 끄고 빨간 램프를 켠다. 히터를 끄는 데 성공했으면 true를 돌려준다.
+    public static bool SendAlarmOutputs()
+    {
+        if (EquipmentLink.Send("AUTO OFF") != CommandResult.Ok)
+        {
+            return false;
+        }
+        EquipmentLink.Send("GREEN OFF");
+        EquipmentLink.Send("YELLOW OFF");
+        EquipmentLink.Send("RED ON");
+        NeedsAlarmOutputs = false;
+        return true;
+    }
+
+    // 사람이 알람을 확인했을 때 부른다. 대기로 돌아갔으면 null, 못 갔으면 그 이유를 돌려준다.
+    public static string? AcknowledgeAlarm()
+    {
+        if (State != MachineState.Alarm)
+        {
+            return "알람 상태가 아닙니다";
+        }
+        if (EquipmentLink.Temperature() > MaxTemperature)
+        {
+            return "온도가 아직 높습니다. 식은 뒤에 다시 눌러 주세요";
+        }
+        if (!TurnOutputsToIdle())
+        {
+            return "장비가 답하지 않아 대기로 돌아가지 못했습니다";
+        }
+        EquipmentLink.Send("RED OFF");
         State = MachineState.Idle;
+        return null;
     }
 }
