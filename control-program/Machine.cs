@@ -28,6 +28,8 @@ public static class Machine
 {
     // 이보다 뜨거우면 이상으로 본다(섭씨). 목표 온도는 60도까지라서, 넘었다면 무언가 잘못된 것이다.
     private const double MaxTemperature = 65;
+    // 유지하는 동안 공정 온도보다 이만큼까지는 낮아도 된다(섭씨). 온도는 정상일 때도 조금씩 오르내린다.
+    private const double AllowedTemperatureDrop = 2;
 
     // 밖에서는 읽기만 할 수 있고, 바꾸는 것은 이 파일 안에서만 한다.
     public static MachineState State { get; private set; } = MachineState.Idle;
@@ -192,6 +194,12 @@ public static class Machine
         if (EquipmentLink.Setpoint() != CurrentRecipe?.Temperature)
         {
             return "운전 중에 목표 온도가 바뀌었습니다";
+        }
+        // 데우는 동안에는 낮은 것이 당연하므로 유지 단계에서만 본다.
+        if (Step == ProcessStep.Holding
+            && EquipmentLink.Temperature() < CurrentRecipe?.Temperature - AllowedTemperatureDrop)
+        {
+            return "유지 중에 온도가 떨어졌습니다";
         }
         return null;
     }
