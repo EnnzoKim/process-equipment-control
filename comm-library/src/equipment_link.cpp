@@ -50,17 +50,23 @@ void storeDoorState(std::string doorText) {
 // 히터가 켜져 있는지. PC의 명령으로도, 장비 스스로도 바뀌므로 두 곳에서 모두 여기에 적는다.
 std::atomic<bool> heaterOn = false;
 
+// 지금 목표 온도(섭씨). 손잡이로도, PC의 명령으로도 바뀐다. 아직 모르면 SETPOINT_UNKNOWN이다.
+std::atomic<int> latestSetpoint = SETPOINT_UNKNOWN;
+
 // 소식에 담긴 값을 꺼내 변수에 적어 둔다. 화면은 이 변수를 읽어 간다.
 // 예: content가 "TEMP 25.8"이면 25.8을 적는다.
 void storeEventValue(std::string content) {
     const std::string temperatureName = "TEMP ";
     const std::string doorName = "DOOR ";
+    const std::string setpointName = "SETPOINT ";
     if (content.rfind(temperatureName, 0) == 0) {
         std::string valueText = content.substr(temperatureName.size());
         // 받은 것은 글자라서, 비교하고 계산할 수 있게 숫자로 바꾼다.
         latestTemperature = std::atof(valueText.c_str());
     } else if (content.rfind(doorName, 0) == 0) {
         storeDoorState(content.substr(doorName.size()));
+    } else if (content.rfind(setpointName, 0) == 0) {
+        latestSetpoint = std::atoi(content.substr(setpointName.size()).c_str());
     } else if (content == "HEATER ON") {
         // 자동 온도 조절 중에 장비가 스스로 켜고 끈 것이다.
         heaterOn = true;
@@ -152,13 +158,16 @@ ReceivedLine sendAndWaitForReply(std::string command) {
     return reply;
 }
 
-// 장비가 받아들인 명령 때문에 히터가 바뀌었으면 적어 둔다.
-void storeHeaterAfterCommand(std::string command) {
+// 장비가 받아들인 명령 때문에 히터나 목표 온도가 바뀌었으면 적어 둔다.
+void storeStateAfterCommand(std::string command) {
+    const std::string setpointCommand = "SETPOINT ";
     if (command == "HEATER ON") {
         heaterOn = true;
     } else if (command == "HEATER OFF" || command == "AUTO OFF") {
         // 펌웨어는 자동 온도 조절을 끌 때 히터도 끄지만, 그때는 EVENT를 보내지 않는다.
         heaterOn = false;
+    } else if (command.rfind(setpointCommand, 0) == 0) {
+        latestSetpoint = std::atoi(command.substr(setpointCommand.size()).c_str());
     }
 }
 
@@ -175,7 +184,7 @@ ReceivedLine sendCommand(std::string command) {
     }
     ReceivedLine reply = sendAndWaitForReply(command);
     if (reply.kind == "OK") {
-        storeHeaterAfterCommand(command);
+        storeStateAfterCommand(command);
     }
     return reply;
 }
@@ -212,6 +221,10 @@ bool isHeaterOn() {
     return heaterOn;
 }
 
+int getSetpoint() {
+    return latestSetpoint;
+}
+
 int getConnectionCount() {
     return connectionCount;
 }
@@ -232,11 +245,16 @@ void updateEquipmentLink() {
                 // 옛 값을 남겨 두면 지금 값으로 착각하므로 모르는 값으로 되돌린다.
                 latestTemperature = NAN;
                 latestDoorState = DOOR_UNKNOWN;
+                latestSetpoint = SETPOINT_UNKNOWN;
             } else {
-                // 문 소식은 바뀔 때만 오므로, 한 번 놓치면 계속 틀린 채로 남는다. 그래서 가끔 직접 묻는다.
+                // 문과 목표 온도의 소식은 바뀔 때만 오므로, 한 번 놓치면 계속 틀린 채로 남는다. 그래서 가끔 직접 묻는다.
                 ReceivedLine doorReply = sendAndWaitForReply("DOOR?");
                 if (doorReply.kind == "OK") {
                     storeDoorState(doorReply.content);
+                }
+                ReceivedLine setpointReply = sendAndWaitForReply("SETPOINT?");
+                if (setpointReply.kind == "OK") {
+                    latestSetpoint = std::atoi(setpointReply.content.c_str());
                 }
             }
             lastPingTimeMs = currentTimeMs();

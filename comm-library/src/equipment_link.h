@@ -40,3 +40,9 @@ int getDoorState();
 // 히터가 켜져 있으면 true. 장비가 스스로 켜고 끈 것도 반영된다.
 // 끊겨 있는 동안의 값은 믿을 수 없으므로 isEquipmentConnected()와 함께 본다.
 bool isHeaterOn();
+
+// 목표 온도를 아직 모른다는 뜻의 값. 목표 온도는 20~60이라 겹치지 않는다.
+const int SETPOINT_UNKNOWN = -1;
+
+// 지금 목표 온도(섭씨)를 돌려준다. 아직 모르거나 끊겨 있으면 SETPOINT_UNKNOWN이다.
+int getSetpoint();

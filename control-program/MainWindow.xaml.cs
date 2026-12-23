@@ -10,6 +10,9 @@ public partial class MainWindow : Window
 {
     // 화면을 새로 고치는 간격.
     private const int RefreshIntervalMs = 500;
+    // 목표 온도로 넣을 수 있는 범위(섭씨). 펌웨어의 범위와 같아야 한다.
+    private const int MinSetpoint = 20;
+    private const int MaxSetpoint = 60;
 
     // 정해진 간격마다 함수를 불러 주는 시계. 화면 스레드에서 불러 주므로 글자를 바꿔도 된다.
     private readonly DispatcherTimer refreshTimer = new DispatcherTimer();
@@ -66,6 +69,26 @@ public partial class MainWindow : Window
         }
     }
 
+    // "적용" 버튼을 누르면 불린다. 적힌 값을 확인하고 목표 온도로 보낸다.
+    private async void SetpointButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (isSending)
+        {
+            return;
+        }
+
+        // TryParse: 글자를 숫자로 바꿔 setpoint에 담는다. 숫자가 아니면 false를 돌려준다.
+        bool isNumber = int.TryParse(SetpointInput.Text, out int setpoint);
+        if (!isNumber || setpoint < MinSetpoint || setpoint > MaxSetpoint)
+        {
+            ResultText.Text = MinSetpoint + "에서 " + MaxSetpoint + " 사이의 소수점 없는 숫자를 적어 주세요";
+            return;
+        }
+
+        await SendAndShowResult("SETPOINT " + setpoint);
+        ShowSetpoint();
+    }
+
     // 스위치 하나에 상태를 보여 준다. true=켜짐, false=꺼짐, null=알 수 없음
     private void ShowPartState(ToggleButton partSwitch, bool? state)
     {
@@ -115,6 +138,21 @@ public partial class MainWindow : Window
         ShowTemperature();
         ShowDoor();
         ShowHeater();
+        ShowSetpoint();
+    }
+
+    // 지금 목표 온도를 화면에 옮긴다. 장비의 손잡이로 바꾼 값도 여기서 반영된다.
+    private void ShowSetpoint()
+    {
+        int? setpoint = EquipmentLink.Setpoint();
+        if (setpoint == null)
+        {
+            SetpointText.Text = "목표 온도 알 수 없음";
+        }
+        else
+        {
+            SetpointText.Text = "목표 온도 " + setpoint + " °C";
+        }
     }
 
     // 히터 상태를 화면에 옮긴다. 자동일 때는 장비가 스스로 바꾸므로 계속 읽어 와야 한다.
@@ -168,6 +206,7 @@ public partial class MainWindow : Window
     {
         bool isConnected = EquipmentLink.IsConnected();
         OutputPanel.IsEnabled = isConnected;
+        SetpointPanel.IsEnabled = isConnected;
         if (!isConnected)
         {
             StatusText.Text = "연결 끊김 - 다시 연결하는 중";

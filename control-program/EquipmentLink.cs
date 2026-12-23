@@ -49,6 +49,9 @@ public static class EquipmentLink
     [DllImport("comm_library.dll")]
     private static extern int IsHeaterOn();
 
+    [DllImport("comm_library.dll")]
+    private static extern int GetSetpoint();
+
     // 장비와 연결한다. 연결했으면 true를 돌려준다.
     // 연결되면 그때부터 뒤에서 연결을 지키는 일도 시작한다.
     public static bool Connect()
@@ -100,6 +103,17 @@ public static class EquipmentLink
     public static bool HeaterOn()
     {
         return IsHeaterOn() == 1;
+    }
+
+    // 지금 목표 온도(섭씨). 아직 모르거나 끊겨 있으면 null이다.
+    public static int? Setpoint()
+    {
+        int value = GetSetpoint();
+        if (value < 0)
+        {
+            return null;
+        }
+        return value;
     }
 
     // 명령 하나를 보내고 결과를 돌려준다. 예: Send("GREEN ON")
