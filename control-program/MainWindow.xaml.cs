@@ -82,9 +82,17 @@ public partial class MainWindow : Window
             return;
         }
 
+        Recipe? recipe = Recipe.FromText(RecipeTemperatureInput.Text, RecipeSecondsInput.Text);
+        if (recipe == null)
+        {
+            ResultText.Text = "공정 온도는 " + Recipe.MinTemperature + "~" + Recipe.MaxTemperature
+                + ", 유지 시간은 " + Recipe.MinHoldSeconds + "~" + Recipe.MaxHoldSeconds + " 사이의 숫자로 적어 주세요";
+            return;
+        }
+
         isSending = true;
         ResultText.Text = "시작하는 중...";
-        string? failure = await Task.Run(() => Machine.Start());
+        string? failure = await Task.Run(() => Machine.Start(recipe));
         isSending = false;
         ShowMachineResult(failure, "공정을 시작했습니다");
     }
@@ -196,12 +204,13 @@ public partial class MainWindow : Window
         StartButton.IsEnabled = isConnected && isIdle;
         StopButton.IsEnabled = isConnected && isRunning && !isStopping;
         OutputPanel.IsEnabled = isConnected && isIdle;
-        // 공정 중에는 목표 온도를 바꿀 수 없다.
+        // 공정 중에는 레시피와 목표 온도를 바꿀 수 없다.
+        RecipePanel.IsEnabled = !isRunning;
         SetpointPanel.IsEnabled = isConnected && !isRunning;
         ProcessText.Visibility = isRunning ? Visibility.Visible : Visibility.Collapsed;
         if (Machine.Step == ProcessStep.Heating)
         {
-            ProcessText.Text = "데우는 중 (" + Machine.ProcessTemperature + " °C까지)";
+            ProcessText.Text = "데우는 중 (" + Machine.CurrentRecipe?.Temperature + " °C까지)";
         }
         else
         {
