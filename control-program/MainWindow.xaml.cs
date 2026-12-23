@@ -19,6 +19,8 @@ public partial class MainWindow : Window
 
     // 화면에 마지막으로 반영한 연결 횟수.
     private int shownConnectionCount = 0;
+    // 화면에 마지막으로 반영한 연결 상태. 끊긴 순간에만 한 번 기록하려고 기억한다.
+    private bool wasConnected = false;
     // 명령을 보내고 대답을 기다리는 중인지. 그동안 누른 스위치는 무시한다.
     private bool isSending = false;
     // 정지하는 중인지. 정지 버튼이 두 번 눌리지 않게 한다.
@@ -35,6 +37,12 @@ public partial class MainWindow : Window
 
         refreshTimer.Interval = TimeSpan.FromMilliseconds(RefreshIntervalMs);
         refreshTimer.Tick += RefreshTimer_Tick;
+    }
+
+    // 기록 목록의 맨 위에 지금 시각과 함께 한 줄을 넣는다.
+    private void AddLog(string text)
+    {
+        LogList.Items.Insert(0, DateTime.Now.ToString("HH:mm:ss") + "  " + text);
     }
 
     // "연결" 버튼을 누르면 불린다.
@@ -72,6 +80,27 @@ public partial class MainWindow : Window
         {
             ShowPartState(partSwitch, turnOn);
             ShowHeater();
+            AddLog("수동: " + PartName(partSwitch) + (turnOn ? " 켜짐" : " 꺼짐"));
+        }
+        else
+        {
+            AddLog("수동: " + PartName(partSwitch) + (turnOn ? " 켜기 실패" : " 끄기 실패"));
+        }
+    }
+
+    // 기록에 적을 부품 이름. 스위치의 Tag에는 명령에 쓰는 영어 이름이 있어서 한국어로 바꾼다.
+    private string PartName(ToggleButton partSwitch)
+    {
+        switch (partSwitch.Tag)
+        {
+            case "GREEN": return "초록 램프";
+            case "YELLOW": return "노랑 램프";
+            case "RED": return "빨강 램프";
+            case "BUZZER": return "부저";
+            case "HEATER": return "히터";
+            case "FAN": return "팬";
+            case "AUTO": return "자동 온도 조절";
+            default: return "알 수 없는 부품";
         }
     }
 
@@ -94,7 +123,7 @@ public partial class MainWindow : Window
         ResultText.Text = "시작하는 중...";
         string? failure = await Task.Run(() => Machine.Start(recipe));
         isSending = false;
-        ShowMachineResult(failure, "공정을 시작했습니다");
+        ShowMachineResult(failure, "공정을 시작했습니다 (" + recipe.Temperature + " °C, " + recipe.HoldSeconds + "초)");
     }
 
     private async void StopButton_Click(object sender, RoutedEventArgs e)
@@ -142,6 +171,7 @@ public partial class MainWindow : Window
         {
             ShowMachineState();
             ResultText.Text = "";
+            AddLog("알람: " + Machine.AlarmReason);
         }
 
         if (Machine.NeedsAlarmOutputs && !isSendingAlarmOutputs && EquipmentLink.IsConnected())
@@ -179,6 +209,7 @@ public partial class MainWindow : Window
         ShowPartState(AutoSwitch, isRunning);
         ShowMachineState();
         ResultText.Text = successText;
+        AddLog(successText);
     }
 
     // 장비 상태를 적고, 그 상태에서 할 수 있는 것만 누를 수 있게 한다.
@@ -238,8 +269,9 @@ public partial class MainWindow : Window
             return;
         }
 
-        await SendAndShowResult("SETPOINT " + setpoint);
+        CommandResult result = await SendAndShowResult("SETPOINT " + setpoint);
         ShowSetpoint();
+        AddLog("수동: 목표 온도 " + setpoint + " °C" + (result == CommandResult.Ok ? "" : " 적용 실패"));
     }
 
     // 스위치 하나에 상태를 보여 준다. true=켜짐, false=꺼짐, null=알 수 없음
@@ -296,9 +328,19 @@ public partial class MainWindow : Window
         await WatchForAlarm();
 
         // 알람을 먼저 보고, 이상이 없을 때만 공정을 진행한다.
-        if (!isStopping && Machine.AdvanceProcess())
+        // 시작하는 중(isSending)에는 기다린다. 시작 기록보다 유지 기록이 먼저 적히지 않게 하려는 것이다.
+        if (!isStopping && !isSending)
         {
-            await StopMachine("공정을 마쳤습니다");
+            ProcessStep stepBefore = Machine.Step;
+            bool isFinished = Machine.AdvanceProcess();
+            if (stepBefore == ProcessStep.Heating && Machine.Step == ProcessStep.Holding)
+            {
+                AddLog("유지를 시작했습니다");
+            }
+            if (isFinished)
+            {
+                await StopMachine("공정을 마쳤습니다");
+            }
         }
 
         if (needsIdleLamp && !isSending && EquipmentLink.IsConnected() && Machine.State == MachineState.Idle)
@@ -378,6 +420,11 @@ public partial class MainWindow : Window
         if (!isConnected)
         {
             StatusText.Text = "연결 끊김 - 다시 연결하는 중";
+            if (wasConnected)
+            {
+                AddLog("연결이 끊겼습니다");
+                wasConnected = false;
+            }
             // 끊긴 동안에는 장비를 볼 수 없으므로 켜짐이나 꺼짐이라고 적지 않는다.
             ShowAllPartStates(null);
             ResultText.Text = "";
@@ -386,6 +433,7 @@ public partial class MainWindow : Window
         }
 
         StatusText.Text = "연결됨";
+        wasConnected = true;
         int connectionCount = EquipmentLink.ConnectionCount();
         if (connectionCount != shownConnectionCount)
         {
@@ -394,6 +442,7 @@ public partial class MainWindow : Window
             ResultText.Text = "";
             shownConnectionCount = connectionCount;
             needsIdleLamp = true;
+            AddLog("연결됐습니다");
         }
         ShowMachineState();
     }
