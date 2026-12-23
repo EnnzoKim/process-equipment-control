@@ -21,6 +21,10 @@ public partial class MainWindow : Window
     private int shownConnectionCount = 0;
     // 명령을 보내고 대답을 기다리는 중인지. 그동안 누른 스위치는 무시한다.
     private bool isSending = false;
+    // 정지하는 중인지. 정지 버튼이 두 번 눌리지 않게 한다.
+    private bool isStopping = false;
+    // 대기를 나타내는 노란 램프를 켜야 하는지. 새로 연결되면 장비의 램프가 모두 꺼져 있다.
+    private bool needsIdleLamp = false;
 
     public MainWindow()
     {
@@ -67,6 +71,68 @@ public partial class MainWindow : Window
             ShowPartState(partSwitch, turnOn);
             ShowHeater();
         }
+    }
+
+    private async void StartButton_Click(object sender, RoutedEventArgs e)
+    {
+        if (isSending)
+        {
+            return;
+        }
+
+        isSending = true;
+        ResultText.Text = "시작하는 중...";
+        string? failure = await Task.Run(() => Machine.Start());
+        isSending = false;
+        ShowMachineResult(failure, "운전을 시작했습니다");
+    }
+
+    private async void StopButton_Click(object sender, RoutedEventArgs e)
+    {
+        // 정지는 다른 명령을 보내는 중이어도 무시하지 않는다. 그 명령이 끝나면 바로 이어서 나간다.
+        isStopping = true;
+        StopButton.IsEnabled = false;
+        ResultText.Text = "정지하는 중...";
+        string? failure = await Task.Run(() => Machine.Stop());
+        isStopping = false;
+        ShowMachineResult(failure, "정지했습니다");
+    }
+
+    // 시작이나 정지가 끝난 뒤 화면을 맞춘다. failure가 null이면 성공이다.
+    private void ShowMachineResult(string? failure, string successText)
+    {
+        ShowConnectionState();
+        ShowHeater();
+        if (failure != null)
+        {
+            ResultText.Text = failure;
+            return;
+        }
+
+        bool isRunning = Machine.State == MachineState.Running;
+        ShowPartState(GreenSwitch, isRunning);
+        ShowPartState(YellowSwitch, !isRunning);
+        ShowPartState(AutoSwitch, isRunning);
+        ShowMachineState();
+        ResultText.Text = successText;
+    }
+
+    // 장비 상태를 적고, 그 상태에서 할 수 있는 것만 누를 수 있게 한다.
+    private void ShowMachineState()
+    {
+        bool isConnected = EquipmentLink.IsConnected();
+        bool isRunning = Machine.State == MachineState.Running;
+        if (!isConnected)
+        {
+            MachineStateText.Text = "상태 알 수 없음";
+        }
+        else
+        {
+            MachineStateText.Text = isRunning ? "상태 운전" : "상태 대기";
+        }
+        StartButton.IsEnabled = isConnected && !isRunning;
+        StopButton.IsEnabled = isConnected && isRunning && !isStopping;
+        OutputPanel.IsEnabled = isConnected && !isRunning;
     }
 
     // "적용" 버튼을 누르면 불린다. 적힌 값을 확인하고 목표 온도로 보낸다.
@@ -132,13 +198,22 @@ public partial class MainWindow : Window
     }
 
     // refreshTimer가 RefreshIntervalMs마다 부른다.
-    private void RefreshTimer_Tick(object? sender, EventArgs e)
+    private async void RefreshTimer_Tick(object? sender, EventArgs e)
     {
         ShowConnectionState();
         ShowTemperature();
         ShowDoor();
         ShowHeater();
         ShowSetpoint();
+
+        if (needsIdleLamp && !isSending && EquipmentLink.IsConnected())
+        {
+            needsIdleLamp = false;
+            if (await SendAndShowResult("YELLOW ON") == CommandResult.Ok)
+            {
+                ShowPartState(YellowSwitch, true);
+            }
+        }
     }
 
     // 지금 목표 온도를 화면에 옮긴다. 장비의 손잡이로 바꾼 값도 여기서 반영된다.
@@ -205,7 +280,6 @@ public partial class MainWindow : Window
     private void ShowConnectionState()
     {
         bool isConnected = EquipmentLink.IsConnected();
-        OutputPanel.IsEnabled = isConnected;
         SetpointPanel.IsEnabled = isConnected;
         if (!isConnected)
         {
@@ -213,6 +287,8 @@ public partial class MainWindow : Window
             // 끊긴 동안에는 장비를 볼 수 없으므로 켜짐이나 꺼짐이라고 적지 않는다.
             ShowAllPartStates(null);
             ResultText.Text = "";
+            Machine.Reset();
+            ShowMachineState();
             return;
         }
 
@@ -224,6 +300,9 @@ public partial class MainWindow : Window
             ShowAllPartStates(false);
             ResultText.Text = "";
             shownConnectionCount = connectionCount;
+            Machine.Reset();
+            needsIdleLamp = true;
         }
+        ShowMachineState();
     }
 }
